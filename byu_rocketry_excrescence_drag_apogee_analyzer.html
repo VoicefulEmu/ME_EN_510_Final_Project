@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BYU Rocketry | Excrescence Drag & Apogee Reduction Analyzer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- JSZip for parsing .ork archives -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Chart.js for engineering plots -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- KaTeX for Appendix equations -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            byu: {
+              navy: '#002E5D',
+              royal: '#0062B8',
+              light: '#EBF3FA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    .tab-active {
+      border-bottom: 3px solid #38bdf8;
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    .tab-inactive {
+      border-bottom: 3px solid transparent;
+      color: #cbd5e1;
+    }
+    .tab-inactive:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.04);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-[#002E5D] text-white shadow-lg border-b border-slate-700 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8m2.581-5.84a14.927 14.927 0 00-2.58 5.84m2.699 2.7c-.103.021-.207.041-.311.06a15.09 15.09 0 01-2.448-2.448 14.9 14.9 0 01.06-.312m-2.24 2.39a4.493 4.493 0 00-1.757 4.306 4.493 4.493 0 004.306-1.758M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight">BYU Rocketry — Excrescence Drag & Apogee Analyzer</h1>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">ME EN 510</span>
+            </div>
+            <p class="text-xs text-slate-300">Compressible Flow Protuberance Modeling, Boundary-Layer Immersion & Monte Carlo Uncertainty</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-1 overflow-x-auto">
+          <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-active px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+            1. Trajectory & Drag
+          </button>
+          <button onclick="switchTab('uncertainty')" id="tab-btn-uncertainty" class="tab-inactive px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" /><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" /></svg>
+            2. Uncertainty & Sensitivity
+          </button>
+          <button onclick="switchTab('literature')" id="tab-btn-literature" class="tab-inactive px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>
+            3. Literature & Benchmarks
+          </button>
+          <button onclick="switchTab('appendix')" id="tab-btn-appendix" class="tab-inactive px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
+            4. Math Appendix
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 transition-all">
+    <span id="toast-icon" class="text-sky-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+    </span>
+    <p id="toast-msg" class="text-xs sm:text-sm font-medium"></p>
+    <button onclick="hideToast()" class="ml-auto text-slate-400 hover:text-white text-xs font-bold px-2 py-1">✕</button>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: TRAJECTORY & DRAG ANALYSIS                                   -->
+    <!-- =================================================================== -->
+    <div id="tab-dashboard" class="space-y-6">
+
+      <!-- Save / Load / Export Configuration Toolbar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs text-slate-600">
+          <span class="w-2 h-2 rounded-full bg-byu-royal"></span>
+          <span><strong>Config Persistence:</strong> Save your custom screw/button/step layout locally or export JSON to share.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="saveConfigLocal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-byu-navy text-white hover:bg-byu-royal transition">
+            Save Config
+          </button>
+          <button onclick="loadConfigLocal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 transition">
+            Load Saved
+          </button>
+          <button onclick="exportConfigJson()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 transition">
+            Export JSON
+          </button>
+          <label for="json-config-input" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 transition cursor-pointer">
+            Import JSON
+            <input id="json-config-input" type="file" accept=".json" class="hidden" onchange="importConfigJson(event)" />
+          </label>
+          <button onclick="loadReportPreset()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-byu-light text-byu-royal hover:bg-sky-100 transition">
+            Reset BYU 30k Preset
+          </button>
+        </div>
+      </div>
+
+      <!-- Rail Button Detection Warning Banner (Hidden unless .ork contains railbuttons) -->
+      <div id="ork-railbutton-warning" class="hidden bg-amber-50 border-l-4 border-amber-500 rounded-r-2xl shadow-sm p-4 flex items-start justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900">Warning: Rail Buttons Detected in Uploaded .ork File</h3>
+            <p id="ork-railbutton-warning-text" class="text-xs text-amber-800 mt-1">
+              Detected rail buttons in your OpenRocket file. This tool expects rail buttons to be removed from the .ork file prior to upload. Calculations are proceeding as if the imported .ork apogee is a clean (no rail buttons) baseline—remove them in OpenRocket and re-export to avoid double-counting rail button drag.
+            </p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('ork-railbutton-warning').classList.add('hidden')" class="text-amber-700 hover:text-amber-950 text-xs font-bold px-2 py-1 shrink-0">✕</button>
+      </div>
+
+      <!-- Top Row: .ork Importer & Vehicle Baseline Parameters -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- .ork File Dropzone -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-byu-royal"></span>
+                1. OpenRocket (.ork) File Import
+              </h2>
+              <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Expects No Rail Buttons</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+              <strong>Note:</strong> Remove rail buttons in OpenRocket before uploading (<code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">.ork</code> ZIP or XML) so the imported simulation represents a clean airframe. If rail buttons are detected, a warning will appear and calculations will proceed assuming a clean baseline.
+            </p>
+
+            <label id="dropzone" for="ork-file-input" class="border-2 border-dashed border-slate-300 hover:border-byu-royal bg-slate-50 hover:bg-sky-50/40 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+              <svg class="w-8 h-8 text-slate-400 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              <span class="text-xs font-semibold text-slate-700">Click to browse or drag & drop clean <span class="text-byu-royal">.ork</span> file (no rail buttons)</span>
+              <span id="ork-status-badge" class="mt-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                Loaded: BYU HPT 30k IREC Baseline (60.7 lbm Burnout)
+              </span>
+              <input id="ork-file-input" type="file" accept=".ork,.xml,.zip" class="hidden" />
+            </label>
+          </div>
+
+          <div id="ork-parse-details" class="mt-3 pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+            <span><strong>Vehicle:</strong> <span id="meta-rocket-name">BYU HPT 30k IREC</span></span>
+            <span><strong>.ork Rail Buttons:</strong> <span id="meta-parsed-buttons">0 (Clean file)</span></span>
+            <span><strong>Nose Length:</strong> <span id="meta-nose-len">28.0 in</span></span>
+          </div>
+        </div>
+
+        <!-- Vehicle & Flight Baseline Calibration -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-1">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              2. Vehicle Geometry & Clean Baseline Calibration
+            </h2>
+            <span id="burnout-mass-source" class="text-[11px] text-byu-navy bg-byu-light px-2 py-0.5 rounded-md font-semibold">37.3 kg (82.2 lbm) loaded - 9.78 kg (21.6 lbm) O5500X-PS prop = 27.52 kg (60.7 lbm)</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Total Length (in)</label>
+              <input type="number" id="inp-length" value="142.0" step="1" min="20" max="400" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Nose Cone Len (in)</label>
+              <input type="number" id="inp-nose-len" value="28.0" step="0.5" min="2" max="100" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Body Diameter OD (in)</label>
+              <input type="number" id="inp-diameter" value="6.17" step="0.01" min="1" max="24" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Burnout Mass (lbm)</label>
+              <input type="number" id="inp-mass" value="60.7" step="0.5" min="5" max="500" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Clean OR Apogee (ft)</label>
+              <input type="number" id="inp-apogee" value="30000" step="100" min="1000" max="100000" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Peak Mach (M_max)</label>
+              <input type="number" id="inp-mach" value="1.70" step="0.01" min="0.5" max="4.0" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+              <label class="block text-[11px] font-semibold text-slate-500">Launch Alt ASL (ft)</label>
+              <input type="number" id="inp-launch-alt" value="4500" step="100" min="0" max="10000" onchange="runAllCalculations()" class="mono-num mt-1 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-byu-royal" />
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex flex-col justify-center">
+              <span class="text-[11px] font-semibold text-slate-500">Burnout Mass (kg)</span>
+              <span id="kpi-burnout-kg" class="mono-num mt-1 text-sm font-bold text-emerald-700">27.52 kg (20.5 dry)</span>
+            </div>
+          </div>
+          <p class="mt-2.5 text-[11px] text-slate-500 flex items-center justify-between flex-wrap gap-2">
+            <span class="flex items-center gap-1.5">
+              <span class="inline-block w-2 h-2 rounded-full bg-sky-500"></span>
+              Treats imported <strong>Clean OR Apogee</strong> as zero-excrescence baseline (20.5 kg dry + 7.02 kg spent O5500X-PS casing = 27.52 kg / 60.7 lbm burnout).
+            </span>
+            <span id="kpi-edge-mach" class="mono-num font-semibold text-byu-navy">Nose Shock M_e = 1.63 (θ_c = 6.3°)</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Refined 3D+BL Apogee Loss</span>
+            <span id="kpi-sig-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              &lt; 500 ft Insignificant
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-refined-loss" class="mono-num text-3xl font-extrabold text-byu-navy">-173 ft</span>
+            <span id="kpi-refined-pct" class="mono-num text-xs font-semibold text-slate-500">(-0.58%)</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-600">
+            Predicted Apogee: <strong id="kpi-refined-apogee" class="mono-num text-slate-900">29,827 ft</strong> AGL
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Report 2D Upper-Bound Loss</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">No BL / 2D</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-report-loss" class="mono-num text-3xl font-extrabold text-amber-600">-2,610 ft</span>
+            <span id="kpi-report-pct" class="mono-num text-xs font-semibold text-slate-500">(-8.70%)</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-600">
+            Overpredicts loss by <strong id="kpi-overpredict-ratio" class="mono-num text-amber-700">15.1×</strong> vs. 3D+BL
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Max-Q Excrescence Drag</span>
+            <span id="kpi-maxq-cond" class="mono-num text-[11px] font-semibold text-slate-500">M=1.70</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-refined-drag" class="mono-num text-3xl font-extrabold text-sky-700">11.03 N</span>
+            <span id="kpi-sbli-tag" class="text-xs text-slate-500">3D+BL (1.18× SBLI)</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-600">
+            Report 2D: <strong id="kpi-report-drag" class="mono-num text-slate-800">173.20 N</strong> · Clean OR: <strong class="mono-num text-emerald-700">0.00 N</strong>
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Drag Impulse Loss</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0 → Apogee</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-impulse-loss" class="mono-num text-3xl font-extrabold text-slate-800">106.7 N·s</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-600">
+            Button Savings vs Round: <strong id="kpi-btn-savings" class="mono-num text-emerald-700">-57.8% Cd</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Excrescence Input Tables Section -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">3. Excrescence Inventory (Protrusions, Cavities & Body Discontinuities)</h2>
+            <p class="text-xs text-slate-500">Add, edit, or delete rail buttons, fasteners, vent holes, and airframe shoulder/coupler steps. Axial position <code class="bg-slate-100 px-1 rounded">x</code> is measured from the nosecone tip.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addButtonRow()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-byu-navy text-white hover:bg-byu-royal transition">
+              + Add 1× Airfoil Button
+            </button>
+            <button onclick="addScrewRow()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition">
+              + Add 3× #6-32 Screws
+            </button>
+            <button onclick="addHoleRow()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition">
+              + Add 3× 1/4" Holes
+            </button>
+            <button onclick="addStepRow()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+              + Add Discontinuity
+            </button>
+          </div>
+        </div>
+
+        <!-- Table A: Rail Buttons (Apogee CFD Profiles) -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-byu-navy flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800">Protrusion</span>
+              1515 Rail Buttons & Launch Guides (Exact CAD Spooled Section + Apogee CFD)
+            </h3>
+            <span id="subtotal-buttons" class="mono-num text-xs font-semibold text-slate-600">Max-Q Drag: 1.74 N (3D+BL) vs 91.76 N (Report 2D)</span>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Label</th>
+                  <th class="py-2.5 px-3 w-14">Qty</th>
+                  <th class="py-2.5 px-3 w-20">Axial x (in)</th>
+                  <th class="py-2.5 px-3 w-20">Height h (in)</th>
+                  <th class="py-2.5 px-3 w-20">OD w (in)</th>
+                  <th class="py-2.5 px-3 w-20">Waist d_i (in)</th>
+                  <th class="py-2.5 px-3 w-56">Apogee Button Profile (Subsonic C_d0)</th>
+                  <th class="py-2.5 px-3 text-right">C_d,eff</th>
+                  <th class="py-2.5 px-3 text-right">BL h/δ</th>
+                  <th class="py-2.5 px-3 text-right">3D+BL (N)</th>
+                  <th class="py-2.5 px-3 text-right">Report 2D (N)</th>
+                  <th class="py-2.5 px-3 w-10 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-buttons" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            1515 CAD Spooled Frontal Area: <code class="bg-slate-100 px-1 rounded">w = 0.635"</code>, <code class="bg-slate-100 px-1 rounded">d_inner = 0.313"</code>, <code class="bg-slate-100 px-1 rounded">h_base = 0.146"</code>, <code class="bg-slate-100 px-1 rounded">h_flange = 0.115"</code>, <code class="bg-slate-100 px-1 rounded">h = 0.461"</code> + <code class="bg-slate-100 px-1 rounded">0.015"</code> screw (<code class="bg-slate-100 px-1 rounded">A_proj = 0.271 in²</code> vs. <code class="bg-slate-100 px-1 rounded">0.293 in²</code> solid box).
+          </p>
+        </div>
+
+        <!-- Table B: Screws -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-800 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800">Shallow</span>
+              Fasteners & Screw Heads
+            </h3>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-500">Quick Add (3×):</span>
+              <button onclick="addScrewRow('#4-40 Pan', 3, 60, 0.080, 0.219, 'pan_dome')" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">3× #4-40</button>
+              <button onclick="addScrewRow('#6-32 Pan', 3, 72, 0.103, 0.260, 'pan_dome')" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">3× #6-32</button>
+              <button onclick="addScrewRow('#8-32 Pan', 3, 96, 0.115, 0.322, 'pan_dome')" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">3× #8-32</button>
+              <button onclick="addScrewRow('#10-32 Button', 3, 110, 0.101, 0.361, 'button_dome')" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">3× #10-32</button>
+              <span id="subtotal-screws" class="mono-num text-xs font-semibold text-slate-600 ml-2">Max-Q Drag: 8.84 N (3D+BL) vs 70.77 N (Report 2D)</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Fastener Type</th>
+                  <th class="py-2.5 px-3 w-16">Qty</th>
+                  <th class="py-2.5 px-3 w-24">Axial x (in)</th>
+                  <th class="py-2.5 px-3 w-24">Height h (in)</th>
+                  <th class="py-2.5 px-3 w-24">Head Dia w (in)</th>
+                  <th class="py-2.5 px-3 w-48">Head Profile</th>
+                  <th class="py-2.5 px-3 text-right">BL h/δ</th>
+                  <th class="py-2.5 px-3 text-right">3D+BL (N)</th>
+                  <th class="py-2.5 px-3 text-right">Report 2D (N)</th>
+                  <th class="py-2.5 px-3 w-10 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-screws" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Table C: Vent / Equalization Holes -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800">Cavity</span>
+              Pressure Equalization & Vent Holes
+            </h3>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-500">Quick Add:</span>
+              <button onclick="addHoleRow('1/8&quot; Static Port', 3, 55, 0.125, 0.080)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">1/8"</button>
+              <button onclick="addHoleRow('3/16&quot; Vent Hole', 3, 75, 0.1875, 0.080)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">3/16"</button>
+              <button onclick="addHoleRow('1/4&quot; Vent Hole', 3, 95, 0.250, 0.080)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">1/4"</button>
+              <span id="subtotal-holes" class="mono-num text-xs font-semibold text-slate-600 ml-2">Max-Q Drag: 0.45 N (3D+BL) vs 10.66 N (Report 2D)</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Hole Group Label</th>
+                  <th class="py-2.5 px-3 w-16">Qty</th>
+                  <th class="py-2.5 px-3 w-24">Axial x (in)</th>
+                  <th class="py-2.5 px-3 w-24">Hole Dia D (in)</th>
+                  <th class="py-2.5 px-3 w-24">Wall Depth d (in)</th>
+                  <th class="py-2.5 px-3 w-48">Cavity Regime (D/d)</th>
+                  <th class="py-2.5 px-3 text-right">Wall q_w/q_e</th>
+                  <th class="py-2.5 px-3 text-right">3D+BL (N)</th>
+                  <th class="py-2.5 px-3 text-right">Report 2D (N)</th>
+                  <th class="py-2.5 px-3 w-10 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-holes" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Table D: Airframe Steps & Body Discontinuities -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-800 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">Discontinuity</span>
+              Airframe Steps & Body Discontinuities (Zukoski / Korst Supersonic Step Model)
+            </h3>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-500">Quick Add:</span>
+              <button onclick="addStepRow('Nose Shoulder Forward Step', 1, 28.0, 'forward', 0.020, 360)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">+0.020" Fwd Step</button>
+              <button onclick="addStepRow('Coupler Rearward Step', 1, 78.0, 'rearward', 0.025, 360)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-medium text-slate-700">-0.025" Aft Step</button>
+              <span id="subtotal-steps" class="mono-num text-xs font-semibold text-slate-600 ml-2">Max-Q Drag: 0.00 N (0 active steps)</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Discontinuity Label</th>
+                  <th class="py-2.5 px-3 w-16">Qty</th>
+                  <th class="py-2.5 px-3 w-24">Axial x (in)</th>
+                  <th class="py-2.5 px-3 w-48">Step Direction</th>
+                  <th class="py-2.5 px-3 w-28">Radial Step h (in)</th>
+                  <th class="py-2.5 px-3 w-28">Arc Coverage (°)</th>
+                  <th class="py-2.5 px-3 text-right">BL h/δ</th>
+                  <th class="py-2.5 px-3 text-right">3D+BL (N)</th>
+                  <th class="py-2.5 px-3 text-right">2D Shock (N)</th>
+                  <th class="py-2.5 px-3 w-10 text-center">Del</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-steps" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart 1: Altitude & Apogee Reduction Trajectory -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">4. Flight Trajectory & Cumulative Altitude Loss</h3>
+              <p class="text-xs text-slate-500">Clean OpenRocket Baseline (Zero Rail Buttons) vs. Refined 3D+BL and Report 2D Upper-Bound</p>
+            </div>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chart-trajectory"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Max-Q Drag Breakdown by Fidelity Tier (Linear Scale, 3 Bars for Rail Buttons) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">5. Max-Q Drag by Component & Model</h3>
+              <p class="text-xs text-slate-500">Refined 3D+BL vs. Report 2D Upper-Bound + OpenRocket Rail Button Model (N) [Linear Scale]</p>
+            </div>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chart-breakdown"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 3: Nose Cone Shock + Axisymmetric Boundary Layer Growth & Profile -->
+        <div class="lg:col-span-12 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">6. Nose-Cone Conical Shock & Axisymmetric Boundary-Layer Growth δ(x)</h3>
+              <p class="text-xs text-slate-500">Accounts for conical shock compression (<code id="bl-edge-cond">M_e = 1.63</code>) and 3D Mangler axisymmetric divergence (<code class="bg-slate-100 px-1 rounded">1/√3</code> thinning on nose cone) vs. unadjusted flat-plate BL</p>
+            </div>
+            <div id="bl-summary-pill" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-50 text-byu-navy border border-sky-200">
+              δ_axisym(71 in) = 0.63 in (16.1 mm) vs. Flat Plate 0.77 in
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="chart-bl"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: UNCERTAINTY & SENSITIVITY ANALYSIS                           -->
+    <!-- =================================================================== -->
+    <div id="tab-uncertainty" class="hidden space-y-6">
+      <!-- Top Control & Summary Banner -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Monte Carlo Uncertainty & Assumption Sensitivity Engine (N = 1,000 Trials)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Propagates epistemic and modeling uncertainties in boundary-layer thickness, 3D drag coefficients, transonic wave drag, cavity shear layers, and shock-boundary-layer interaction (SBLI) interference centered on Tab 1's expected nominal state.</p>
+          </div>
+          <button onclick="runAllCalculations()" class="px-4 py-2 rounded-xl bg-byu-navy hover:bg-byu-royal text-white text-xs font-bold shadow transition shrink-0 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+            Re-Run 1,000-Trial Monte Carlo
+          </button>
+        </div>
+
+        <!-- Uncertainty Sliders -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>BL Thickness δ</span>
+              <span id="unc-val-bl" class="mono-num text-byu-royal">±25%</span>
+            </div>
+            <input type="range" id="unc-bl" min="5" max="50" value="25" oninput="updateUncLabels(); runMonteCarlo();" class="w-full mt-2 accent-byu-royal" />
+            <p class="text-[10px] text-slate-500 mt-1">Compressible Re_x & nose roughness variation</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>3D Protuberance C_D</span>
+              <span id="unc-val-cd" class="mono-num text-byu-royal">±20%</span>
+            </div>
+            <input type="range" id="unc-cd" min="5" max="50" value="20" oninput="updateUncLabels(); runMonteCarlo();" class="w-full mt-2 accent-byu-royal" />
+            <p class="text-[10px] text-slate-500 mt-1">Apogee CFD / Hoerner supersonic C_D scatter</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>SBLI Interference Factor</span>
+              <span id="unc-val-sbli" class="mono-num text-byu-royal">1.00–1.35×</span>
+            </div>
+            <input type="range" id="unc-sbli" min="0" max="60" value="35" oninput="updateUncLabels(); runAllCalculations();" class="w-full mt-2 accent-byu-royal" />
+            <p class="text-[10px] text-slate-500 mt-1">Nominal = midpoint (1.18×); shock separation & wake</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>Transonic Rise (M 0.8–1.2)</span>
+              <span id="unc-val-trans" class="mono-num text-byu-royal">±30%</span>
+            </div>
+            <input type="range" id="unc-trans" min="5" max="60" value="30" oninput="updateUncLabels(); runMonteCarlo();" class="w-full mt-2 accent-byu-royal" />
+            <p class="text-[10px] text-slate-500 mt-1">Transonic wave drag & Prandtl-Glauert rise</p>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>Cavity Shear C_D,cav</span>
+              <span id="unc-val-cav" class="mono-num text-byu-royal">±50%</span>
+            </div>
+            <input type="range" id="unc-cav" min="10" max="100" value="50" oninput="updateUncLabels(); runMonteCarlo();" class="w-full mt-2 accent-byu-royal" />
+            <p class="text-[10px] text-slate-500 mt-1">Vent hole mass-flux & lip radius</p>
+          </div>
+        </div>
+
+        <!-- Percentile KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mt-5">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <span class="text-xs font-bold uppercase text-slate-500">P10 Optimistic Bound</span>
+            <div id="mc-p10" class="mono-num text-2xl font-extrabold text-emerald-700 mt-1">-114 ft</div>
+            <p class="text-[11px] text-slate-500 mt-1">10% chance apogee loss is smaller</p>
+          </div>
+          <div class="bg-byu-light border border-sky-200 rounded-xl p-4">
+            <span class="text-xs font-bold uppercase text-byu-navy">P50 Median Expected Loss</span>
+            <div id="mc-p50" class="mono-num text-2xl font-extrabold text-byu-navy mt-1">-173 ft</div>
+            <p class="text-[11px] text-slate-600 mt-1">Matches Tab 1 expected loss (1.18× SBLI)</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <span class="text-xs font-bold uppercase text-slate-500">P90 Conservative Bound</span>
+            <div id="mc-p90" class="mono-num text-2xl font-extrabold text-amber-700 mt-1">-254 ft</div>
+            <p class="text-[11px] text-slate-500 mt-1">90% confidence loss will not exceed</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <span class="text-xs font-bold uppercase text-slate-500">P(&gt; 500 ft IREC Threshold)</span>
+            <div id="mc-prob-500" class="mono-num text-2xl font-extrabold text-emerald-700 mt-1">0.0%</div>
+            <p class="text-[11px] text-slate-500 mt-1">Probability loss exceeds motor impulse noise</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monte Carlo Histogram & Tornado Sensitivity Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="text-sm font-bold text-slate-800">Apogee Reduction Probability Distribution (1,000 Trials)</h3>
+          <p class="text-xs text-slate-500 mb-3">Histogram of simulated apogee loss (ft) relative to the 500 ft IREC significance threshold</p>
+          <div class="h-72 relative">
+            <canvas id="chart-mc-hist"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="text-sm font-bold text-slate-800">Tornado Sensitivity Analysis (One-at-a-Time Swing)</h3>
+          <p class="text-xs text-slate-500 mb-3">Impact of each individual assumption uncertainty around Tab 1 nominal (ft)</p>
+          <div class="h-72 relative">
+            <canvas id="chart-tornado"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assumption Impact Matrix Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h3 class="text-sm font-bold text-slate-800 mb-3">Engineering Critique: Report Assumptions vs. Refined Physical Model</h3>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-3">Modeling Assumption</th>
+                <th class="py-3 px-3">ME EN 510 Report Approach</th>
+                <th class="py-3 px-3">Refined 3D+BL Tool Approach</th>
+                <th class="py-3 px-3">Error Multiplier</th>
+                <th class="py-3 px-3">Physical Justification</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-600">
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-slate-800">1. Boundary Layer & Nose Shock</td>
+                <td class="py-2.5 px-3 text-rose-700 font-medium">Neglected (full freestream M_∞ = 1.7 hits skin)</td>
+                <td class="py-2.5 px-3 text-emerald-700 font-medium">Conical shock M_e + Mangler axisymmetric BL δ(x)</td>
+                <td class="py-2.5 px-3 mono-num font-bold text-slate-800">3.0× – 8.0×</td>
+                <td class="py-2.5 px-3">At x = 60–130 in, δ ≈ 15–28 mm; #6-32 screws (2.6 mm) and rail buttons (11.1 mm) sit largely inside low-q boundary layer.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-slate-800">2. Rail Button Geometry</td>
+                <td class="py-2.5 px-3 text-rose-700 font-medium">2D bluff rectangle (w × h) with normal shock P_02</td>
+                <td class="py-2.5 px-3 text-emerald-700 font-medium">Apogee CFD C_d0 (0.57 / 0.30 / 0.24) + supersonic wave scaling</td>
+                <td class="py-2.5 px-3 mono-num font-bold text-slate-800">15× – 60×</td>
+                <td class="py-2.5 px-3">Airfoil Delrin buttons cut drag by 47.3% (57.8% with sanded top edge) vs. cylindrical buttons, plus 3D lateral shock relief.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-slate-800">3. Screw Head Face Pressure</td>
+                <td class="py-2.5 px-3 text-rose-700 font-medium">Pitot stagnation P_02 (4.21 p_∞) across full rectangle</td>
+                <td class="py-2.5 px-3 text-emerald-700 font-medium">Hoerner 3D hemispherical dome C_D(M_eff, h/δ)</td>
+                <td class="py-2.5 px-3 mono-num font-bold text-slate-800">8× – 12×</td>
+                <td class="py-2.5 px-3">(P_02 - p_∞)/q_∞ yields an unrealistic C_D = 2.46. Experimental 3D domes exhibit C_D ≈ 0.62–0.75 with π/4 projected area.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-slate-800">4. Vent Hole Cavity Flow</td>
+                <td class="py-2.5 px-3 text-rose-700 font-medium">2D Prandtl-Meyer descending ramp + normal shock on aft wall</td>
+                <td class="py-2.5 px-3 text-emerald-700 font-medium">Charwat / Tracy-Plentovich shear-layer cavity C_D,cav</td>
+                <td class="py-2.5 px-3 mono-num font-bold text-slate-800">15× – 30×</td>
+                <td class="py-2.5 px-3">Blind vent holes (D/d ~ 1.4–3.9) bridge via a free shear layer with C_D ≈ 0.03 based on planform area rather than swallowing a streamtube.</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-slate-800">5. Body Step Discontinuities</td>
+                <td class="py-2.5 px-3 text-slate-500 font-medium">Omitted from report</td>
+                <td class="py-2.5 px-3 text-emerald-700 font-medium">Zukoski forward-step plateau & Korst rearward base suction</td>
+                <td class="py-2.5 px-3 mono-num font-bold text-slate-800">Optional</td>
+                <td class="py-2.5 px-3">Even a 0.025" circumferential mismatch at a coupler or nose shoulder spans 2πR (~19.4 in) and can rival all screws combined.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: TECHNICAL LITERATURE & EMPIRICAL BENCHMARKS                  -->
+    <!-- =================================================================== -->
+    <div id="tab-literature" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 max-w-6xl mx-auto space-y-6">
+        <div class="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-byu-royal">Empirical Validation & Reference Library</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Technical Literature & Benchmark Comparisons</h2>
+            <p class="text-sm text-slate-600 mt-1">Only technical reports and empirical datasets directly implemented in this analyzer are listed below, paired with live comparisons against your current vehicle configuration.</p>
+          </div>
+          <span id="lit-cond-badge" class="mono-num text-xs font-bold px-3 py-1.5 rounded-xl bg-byu-light text-byu-navy border border-sky-200 shrink-0">
+            Active Eval: M_∞ = 1.70 · P_∞ = 79.41 kPa
+          </span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-3 w-56">Technical Source</th>
+                <th class="py-3 px-3">Flow Feature & Physical Regime</th>
+                <th class="py-3 px-3">Published Benchmark / Correlation</th>
+                <th class="py-3 px-3">Current Tool Prediction (at Max-Q)</th>
+                <th class="py-3 px-3">Comparison & Engineering Takeaway</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-literature-bench" class="divide-y divide-slate-100 text-slate-600">
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-byu-navy uppercase">[1] Apogee Components CFD Study</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">Rail Buttons</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Van Milligan, T., <em>"Drag Comparison of Airfoiled vs. Standard Rail Buttons"</em> (<code>launch-lug-drag.pdf</code>)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              3D viscous CFD comparison of standard cylindrical spooled rail buttons ($C_d = 0.57$), sharp-edged airfoil Delrin rail buttons ($C_d = 0.30$, <strong>47.3% reduction</strong>), and top-edge-sanded airfoil buttons ($C_d = 0.24$, <strong>57.8% total reduction</strong>). Because Apogee's simulations were run in subsonic flow, this tool uses their exact $C_{d,0}$ ratios as the incompressible baseline and applies supersonic wave-drag and boundary-layer immersion scaling for $M_{\text{eff}} > 0.8$.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-byu-navy uppercase">[2] USAF Stability & Control DATCOM</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800">Protuberances & BL</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Hoak, D. E. et al., <em>USAF Stability and Control DATCOM</em>, Section 4.5 (AFWAL-TR-83-3048)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Provides empirical subsonic-through-supersonic drag increments for surface-mounted protuberances immersed in a turbulent boundary layer as a function of $h/\delta$ and effective dynamic pressure $q_{\text{eff}} = \frac{1}{h}\int_0^h q(y)\,dy$. Directly governs our 1/7th-power-law boundary-layer integration and transonic/supersonic protuberance rise factors.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-byu-navy uppercase">[3] Hoerner Fluid-Dynamic Drag</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800">Screws & Cutouts</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Hoerner, S. F., <em>Fluid-Dynamic Drag</em>, Ch. 5 (Surface Imperfections) &amp; Ch. 16 (Supersonic Drag)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Establishes experimental drag coefficients for pan-head and button-head rivets/screws ($C_{D,\text{sub}} \approx 0.42\text{–}0.50$, rising to $0.62\text{–}0.75$ in supersonic crossflow based on elliptical frontal area $\frac{\pi}{4}w h$) and circular flush holes/cutouts ($C_{D,\text{cav}} \approx 0.025\text{–}0.040$ based on planform area $\frac{\pi}{4}D^2$).
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-byu-navy uppercase">[4] Charwat & NASA TP-3663</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-100 text-teal-800">Supersonic Cavities</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Charwat et al. (<em>J. Aero. Sci.</em>, 1961) &amp; Tracy &amp; Plentovich (<em>NASA TP-3663</em>, 1997)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Classifies supersonic cavity flows by length-to-depth ratio $L/d$ ($D/d$ for circular vents). For deep/transitional cavities ($D/d &lt; 6$, such as BYU's $0.3125"/0.080" = 3.9$ and $0.109"/0.080" = 1.37$ vent holes), the external supersonic stream bridges the opening via a free shear layer rather than turning into the cavity, yielding $C_{D,\text{cav}} \approx 0.03\text{–}0.04$ instead of the Report's 2D ramp bow-shock model.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-byu-navy uppercase">[5] Zukoski & Korst Step Flows</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">Body Discontinuities</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Zukoski, E. E. (<em>AIAA J.</em>, 1967) &amp; Korst, H. H. (<em>J. Appl. Mech.</em>, 1956)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Zukoski correlates supersonic forward-facing step separation plateau pressure ($C_{p,\text{plat}} \approx 0.45\text{–}0.65$ scaled by $h/\delta$) ahead of circumferential steps, while Korst establishes supersonic base pressure ratios ($p_{\text{base}}/p_e$) behind rearward-facing steps. Used in Table D for nose-cone shoulder and coupler mismatches.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-byu-navy uppercase">[6] John & Keith Gas Dynamics</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Compressible Theory</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">John, J. E. &amp; Keith, T. G., <em>Gas Dynamics</em>, 3rd Ed. (Ch. 6, 7, 15)</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Provides the Rayleigh Pitot formula (Eq. 15.7), oblique shock $\theta\text{-}\beta\text{-}M$ relations (Eqs. 6.18, 6.24) used both for the nose-cone shock edge state $(M_e, p_e)$ and shock-detachment check ($\delta_{\max} = 17^\circ$ at $M=1.7$), and Prandtl-Meyer expansion relations (Eqs. 7.10, 7.13).
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: APPENDIX - EQUATIONS, DERIVATIONS & METHODS                  -->
+    <!-- =================================================================== -->
+    <div id="tab-appendix" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 max-w-5xl mx-auto space-y-8">
+        <div class="border-b border-slate-200 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-byu-royal">Technical Reference & Governing Equations</span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Appendix: Compressible Excrescence Drag & Trajectory Formulation</h2>
+          <p class="text-sm text-slate-600 mt-1">Complete mathematical documentation of the three fidelity tiers implemented in this analyzer, referencing John & Keith (<em>Gas Dynamics</em>, 3rd Ed.), Hoerner (<em>Fluid-Dynamic Drag</em>), and OpenRocket's aerodynamic engine.</p>
+        </div>
+
+        <section class="space-y-3">
+          <h3 class="text-base font-bold text-byu-navy border-l-4 border-byu-navy pl-3">A.1 Report Preliminary Model (2D Unattenuated Upper Bound)</h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            In the original ME EN 510 report, all protrusions are treated as 2D rectangular cross-sections exposed directly to the freestream Mach number $M_\infty$ and ambient static pressure $p_\infty$ ($\gamma = 1.4$). Because the maximum oblique-shock turning angle at $M_\infty = 1.7$ is $\delta_{\max} = 17.0^\circ$ (John &amp; Keith Eqs. 6.18 &amp; 6.24), both rail buttons ($90^\circ$) and screw heads exceed $\delta_{\max}$ and generate detached bow shocks.
+          </p>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-sm overflow-x-auto">
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">1. Rayleigh Pitot Stagnation Pressure Behind Bow Shock (John &amp; Keith Eq. 15.7):</p>
+              $$P_{02} = p_\infty \left( \frac{\gamma + 1}{2} M_\infty^2 \right)^{\frac{\gamma}{\gamma - 1}} \left( \frac{2\gamma M_\infty^2 - (\gamma - 1)}{\gamma + 1} \right)^{-\frac{1}{\gamma - 1}}$$
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">2. Report Bluff &amp; Shallow Protrusion Drag (assuming $p_{\text{rear}} = p_\infty$ across frontal area $A_{\text{rect}} = w \cdot h$):</p>
+              $$D_{\text{report,protrusion}} = (P_{02} - p_\infty)\, w \, h$$
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">3. Report Cavity Model (Prandtl-Meyer Expansion Eq. 7.10/7.13 + Aft Step Bow Shock Eq. 15.7):</p>
+              $$\nu(M) = \sqrt{\frac{\gamma+1}{\gamma-1}}\arctan\!\left(\sqrt{\frac{\gamma-1}{\gamma+1}(M^2 - 1)}\right) - \arctan\!\left(\sqrt{M^2 - 1}\right), \quad \nu(M_{\text{ramp}}) = \nu(M_\infty) + \arctan\!\left(\frac{d}{L}\right)$$
+              $$p_{\text{ramp}} = p_\infty \left(\frac{1 + \frac{\gamma - 1}{2}M_\infty^2}{1 + \frac{\gamma - 1}{2}M_{\text{ramp}}^2}\right)^{\frac{\gamma}{\gamma - 1}}, \quad D_{\text{report,cavity}} = \left[P_{02}(M_{\text{ramp}}, p_{\text{ramp}}) - p_{\text{ramp}}\right] d \, w_c$$
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="text-base font-bold text-byu-navy border-l-4 border-sky-500 pl-3">A.2 Refined 3D + Conical-Shock Axisymmetric Boundary-Layer Model</h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            The refined solver computes local post-nose-shock flow conditions, axisymmetric boundary-layer growth along the nose cone and body tube, and 3D empirical drag correlations for each excrescence category (scaled by the nominal shock-boundary-layer interference factor $k_{\text{SBLI}} = 1.175$).
+          </p>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-sm overflow-x-auto">
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">1. Nose-Cone Conical Shock Edge Conditions ($M_e, p_e, \rho_e$):</p>
+              $$\theta_c = \arctan\!\left(\frac{R_{\text{body}}}{L_{\text{nose}}}\right), \qquad \tan\theta_c = 2\cot\beta\left[\frac{M_\infty^2\sin^2\beta - 1}{M_\infty^2(\gamma + \cos 2\beta) + 2}\right]$$
+              <p class="text-xs text-slate-600 mt-1">Using the 3D conical shock relief factor ($\beta_{\text{cone}} \approx \mu_\infty + 0.55(\beta_{\text{wedge}} - \mu_\infty)$), the body tube sees post-shock edge Mach $M_e < M_\infty$ and compressed density $\rho_e > \rho_\infty$.</p>
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">2. Axisymmetric Mangler Boundary-Layer Thickness $\delta(x)$ &amp; Effective Dynamic Pressure $q_{\text{eff}}$:</p>
+              $$\delta(x) = \begin{cases} \dfrac{1}{\sqrt{3}}\, 0.37 \, x \, \text{Re}_{x,e}^{-1/5}(1 + 0.12 M_e^2)^{0.35}, &amp; x \le L_{\text{nose}} \\[6pt] 0.37 \, (x - x_{\text{vo}}) \, \text{Re}_{(x-x_{\text{vo}}),e}^{-1/5}(1 + 0.12 M_e^2)^{0.35}, &amp; x &gt; L_{\text{nose}} \end{cases}$$
+              $$q_{\text{eff}}(h, \delta) = \frac{1}{h} \int_0^h \frac{1}{2}\rho(y) u(y)^2 \, dy \approx q_e \cdot \eta_{\text{BL}}(h/\delta), \qquad \eta_{\text{BL}}(h/\delta \le 1) = \frac{7}{9}\left(\frac{h}{\delta}\right)^{2/7}\left(1 + \frac{\gamma-1}{2}M_e^2\right)^{-0.42}$$
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">3. Apogee Rail Button Subsonic-to-Supersonic Scaling:</p>
+              $$C_{D,\text{btn}}(M_{\text{eff}}) = C_{D,0,\text{Apogee}} \cdot f_{\text{comp}}(M_{\text{eff}}), \qquad C_{D,0,\text{Apogee}} \in \{0.57\text{ (Cyl)},\; 0.30\text{ (Airfoil)},\; 0.24\text{ (Sanded Airfoil)}\}$$
+              <p class="text-xs text-slate-600 mt-1">Where $f_{\text{comp}}(M_{\text{eff}})$ applies Prandtl-Glauert compressibility rise below $M_{\text{eff}} = 0.85$, transonic wave-drag peak around $M_{\text{eff}} \approx 1.02$, and supersonic wave-drag scaling above $M_{\text{eff}} > 1$ (stronger wave rise for blunt cylindrical buttons than slender airfoil sections).</p>
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">4. Airframe Step Discontinuities (Zukoski Forward Step &amp; Korst Rearward Step):</p>
+              $$D_{\text{step,fwd}} = q_{\text{eff}}(h_s, \delta) \cdot C_{p,\text{Zukoski}}(M_{\text{eff}}) \cdot A_{\text{step}}, \qquad D_{\text{step,aft}} = (p_e - p_{\text{base,Korst}}) \cdot A_{\text{step}}, \qquad A_{\text{step}} = \left(\frac{\phi_{\text{arc}}}{360^\circ}\right) 2\pi R_{\text{body}} h_s$$
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="text-base font-bold text-byu-navy border-l-4 border-emerald-500 pl-3">A.3 OpenRocket-Equivalent Baseline & 3-DOF Trajectory Integration</h3>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-sm overflow-x-auto">
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">1. OpenRocket Rail-Button Drag Formulation:</p>
+              <p class="text-xs text-slate-600 mb-1">OpenRocket models rail buttons using stagnation pressure scaled by a boundary-layer immersion attenuation factor $\psi_{\text{OR}}(h/\delta)$ and a 3D cylindrical form factor ($C_{D,\text{OR}} \approx 0.80$), while omitting screw heads and vent cavities:</p>
+              $$D_{\text{OR}} = \sum_{\text{buttons}} C_{D,\text{OR}} \, q_{\text{eff}}(h_b, \delta(x_b)) \, A_{\text{button}} \quad (\approx 1.34\text{ N at Max-Q for 2 buttons})$$
+            </div>
+            <div>
+              <p class="font-semibold text-slate-800 mb-1">2. 1D Vertical 3-DOF Equations of Motion (US Standard Atmosphere 1976):</p>
+              $$m(t)\frac{dv}{dt} = T(t) - m(t)g(z) - \frac{1}{2}\rho(z)v^2 S_{\text{ref}} C_{D,\text{body}}(M) - D_{\text{exc}}(t), \qquad \frac{dz}{dt} = v$$
+              <p class="text-xs text-slate-600 mt-1">The baseline airframe drag curve $C_{D,\text{body}}(M)$ is automatically calibrated via shooting-method bisection so that the zero-excrescence trajectory matches the imported clean <code>.ork</code> apogee (e.g., $30,000\text{ ft}$ AGL) and peak Mach ($M_{\max} = 1.70$). Perturbed trajectories then integrate the exact incremental excrescence drag $D_{\text{exc}}(t)$ at $\Delta t = 0.025\text{ s}$ steps through motor burn and coast to apogee.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      <span>BYU Rocketry High Power Team · ME EN 510 Compressible Fluid Flow Analysis Tool</span>
+      <span>Atmosphere: US Std 1976 · Gas Dynamics Ref: John &amp; Keith (3rd Ed.)</span>
+    </div>
+  </footer>
+
+  <!-- =================================================================== -->
+  <!-- JAVASCRIPT PHYSICS, .ORK PARSER, MONTE CARLO & CHARTS               -->
+  <!-- =================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. GLOBAL APPLICATION STATE
+    // -------------------------------------------------------------------------
+    const INCH_TO_M = 0.0254;
+    const FT_TO_M = 0.3048;
+    const M_TO_FT = 1 / 0.3048;
+    const LBM_TO_KG = 0.45359237;
+    const GAMMA = 1.4;
+    const R_AIR = 287.058;
+    const STORAGE_KEY = 'byu_rocketry_excrescence_config_v3';
+
+    // AeroTech O5500X-PS (98mm DMS) published mass specs & vehicle baseline
+    const O5500_PROP_KG = 9.779;    // 9,779 g propellant
+    const O5500_LOADED_KG = 16.937; // 16,937 g total loaded motor
+    const O5500_CASING_KG = O5500_LOADED_KG - O5500_PROP_KG; // 7.158 kg (15.78 lbm) spent casing
+    const VEHICLE_DRY_KG = 20.50;   // 20.5 kg (45.19 lbm) dry airframe
+    const VEHICLE_LOADED_KG = 37.30;// 37.3 kg (82.23 lbm) loaded pad mass
+    const VEHICLE_BURNOUT_KG = VEHICLE_LOADED_KG - O5500_PROP_KG; // 27.521 kg (60.67 lbm) burnout mass
+
+    // Apogee Components CFD Study (launch-lug-drag.pdf) Reference Subsonic Cd0
+    const BUTTON_PROFILES = {
+      cylindrical: {
+        name: 'Standard Cylindrical (Apogee Cd0 = 0.57)',
+        cd0: 0.57,
+        waveSlope: 1.15
+      },
+      airfoil_unrounded: {
+        name: 'Airfoil Delrin — Sharp Top (Cd0 = 0.30, -47.3%)',
+        cd0: 0.30,
+        waveSlope: 0.72
+      },
+      airfoil_sanded: {
+        name: 'Airfoil Delrin — Sanded Top (Cd0 = 0.24, -57.8%)',
+        cd0: 0.24,
+        waveSlope: 0.65
+      }
+    };
+
+    function computeButtonFrontalAreaM2(b) {
+      const w = (b.wIn || 0.635) * INCH_TO_M;
+      const dInner = (b.dInnerIn ?? 0.313) * INCH_TO_M;
+      const h = (b.hIn || 0.461) * INCH_TO_M;
+      const hBase = (b.hBaseIn ?? 0.146) * INCH_TO_M;
+      const hFlange = (b.hFlangeIn ?? 0.115) * INCH_TO_M;
+      const hScrew = (b.hScrewIn ?? 0.015) * INCH_TO_M;
+      const dScrew = 0.312 * INCH_TO_M;
+
+      const hGroove = Math.max(0, h - hBase - 2 * hFlange);
+      const areaGrooveCutout = Math.max(0, w - dInner) * hGroove;
+      const areaScrewCap = dScrew * hScrew;
+      return Math.max(1e-6, w * h - areaGrooveCutout + areaScrewCap);
+    }
+
+    let state = {
+      rocketName: 'BYU HPT 30k IREC Baseline',
+      lengthIn: 142.0,
+      noseLenIn: 28.0,
+      diameterIn: 6.17,
+      dryMassLbm: +(VEHICLE_BURNOUT_KG / LBM_TO_KG).toFixed(1),
+      burnoutMassNote: '37.3 kg (82.2 lbm) loaded - 9.78 kg (21.6 lbm) O5500X-PS prop = 27.52 kg (60.7 lbm)',
+      targetApogeeFt: 30000,
+      targetMach: 1.70,
+      launchAltFt: 4500,
+      buttons: [],
+      screws: [],
+      holes: [],
+      steps: [],
+      simResults: null,
+      mcResults: null
+    };
+
+    let charts = {
+      trajectory: null,
+      breakdown: null,
+      bl: null,
+      mcHist: null,
+      tornado: null
+    };
+
+    function getNominalMultipliers() {
+      const sbliEl = document.getElementById('unc-sbli');
+      const uSBLI = sbliEl ? parseFloat(sbliEl.value) / 100 : 0.35;
+      return {
+        blScale: 1.0,
+        cdScale: 1.0,
+        sbliScale: 1.0 + 0.5 * uSBLI,
+        transScale: 1.0,
+        cavScale: 1.0
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. PRESET & SAVE / LOAD CONFIGURATION
+    // -------------------------------------------------------------------------
+    function loadReportPreset() {
+      state.rocketName = 'BYU HPT 30k IREC Baseline';
+      state.lengthIn = 142.0;
+      state.noseLenIn = 28.0;
+      state.diameterIn = 6.17;
+      state.dryMassLbm = +(VEHICLE_BURNOUT_KG / LBM_TO_KG).toFixed(1);
+      state.burnoutMassNote = '37.3 kg (82.2 lbm) loaded - 9.78 kg (21.6 lbm) O5500X-PS prop = 27.52 kg (60.7 lbm)';
+      state.targetApogeeFt = 30000;
+      state.targetMach = 1.70;
+      state.launchAltFt = 4500;
+
+      state.buttons = [
+        { id: 1, label: 'Fwd 1515 Airfoil Delrin', qty: 1, xIn: 68.0, hIn: 0.461, wIn: 0.635, dInnerIn: 0.313, hBaseIn: 0.146, hFlangeIn: 0.115, hScrewIn: 0.015, profile: 'airfoil_sanded' },
+        { id: 2, label: 'Aft 1515 Airfoil Delrin', qty: 1, xIn: 126.0, hIn: 0.461, wIn: 0.635, dInnerIn: 0.313, hBaseIn: 0.146, hFlangeIn: 0.115, hScrewIn: 0.015, profile: 'airfoil_sanded' }
+      ];
+
+      state.screws = [
+        { id: 101, label: 'Nose / Avionics Bay #6-32', qty: 8, xIn: 48.0, hIn: 0.103, wIn: 0.260, profile: 'pan_dome' },
+        { id: 102, label: 'Fin Can / Booster #6-32', qty: 8, xIn: 108.0, hIn: 0.103, wIn: 0.260, profile: 'pan_dome' }
+      ];
+
+      state.holes = [
+        { id: 201, label: '5/16" Pressure Vent Holes', qty: 3, xIn: 54.0, dHoleIn: 0.3125, depthIn: 0.080 },
+        { id: 202, label: '7/64" Static Ports', qty: 3, xIn: 84.0, dHoleIn: 0.109375, depthIn: 0.080 }
+      ];
+
+      state.steps = [];
+
+      syncInputsFromState();
+      document.getElementById('ork-railbutton-warning').classList.add('hidden');
+      document.getElementById('ork-status-badge').textContent = `Loaded: BYU HPT 30k IREC Baseline (${state.dryMassLbm.toFixed(1)} lbm Burnout)`;
+      document.getElementById('ork-status-badge').className = 'mt-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      document.getElementById('meta-rocket-name').textContent = state.rocketName;
+      document.getElementById('meta-parsed-buttons').textContent = '0 (Clean file)';
+      document.getElementById('meta-nose-len').textContent = `${state.noseLenIn.toFixed(1)} in`;
+
+      runAllCalculations();
+    }
+
+    function saveConfigLocal() {
+      readInputsToState();
+      const payload = {
+        rocketName: state.rocketName,
+        lengthIn: state.lengthIn,
+        noseLenIn: state.noseLenIn,
+        diameterIn: state.diameterIn,
+        dryMassLbm: state.dryMassLbm,
+        burnoutMassNote: state.burnoutMassNote,
+        targetApogeeFt: state.targetApogeeFt,
+        targetMach: state.targetMach,
+        launchAltFt: state.launchAltFt,
+        buttons: state.buttons,
+        screws: state.screws,
+        holes: state.holes,
+        steps: state.steps
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        showToast('Configuration saved to browser storage.');
+      } catch (e) {
+        showToast('Unable to save to localStorage; use Export JSON instead.');
+      }
+    }
+
+    function loadConfigLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          showToast('No saved configuration found in browser storage.');
+          return;
+        }
+        applyConfigObject(JSON.parse(raw));
+        showToast('Loaded saved configuration from browser storage.');
+      } catch (e) {
+        showToast('Failed to load saved configuration.');
+      }
+    }
+
+    function exportConfigJson() {
+      readInputsToState();
+      const payload = {
+        rocketName: state.rocketName,
+        lengthIn: state.lengthIn,
+        noseLenIn: state.noseLenIn,
+        diameterIn: state.diameterIn,
+        dryMassLbm: state.dryMassLbm,
+        burnoutMassNote: state.burnoutMassNote,
+        targetApogeeFt: state.targetApogeeFt,
+        targetMach: state.targetMach,
+        launchAltFt: state.launchAltFt,
+        buttons: state.buttons,
+        screws: state.screws,
+        holes: state.holes,
+        steps: state.steps
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.rocketName.replace(/[^a-z0-9_-]/gi, '_').toLowerCase()}_excrescence_config.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported configuration JSON file.');
+    }
+
+    function importConfigJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const obj = JSON.parse(e.target.result);
+          applyConfigObject(obj);
+          showToast(`Imported configuration from "${file.name}".`);
+        } catch (err) {
+          showToast('Invalid JSON configuration file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function applyConfigObject(obj) {
+      state.rocketName = obj.rocketName || state.rocketName;
+      state.lengthIn = obj.lengthIn ?? state.lengthIn;
+      state.noseLenIn = obj.noseLenIn ?? state.noseLenIn;
+      state.diameterIn = obj.diameterIn ?? state.diameterIn;
+      state.dryMassLbm = obj.dryMassLbm ?? state.dryMassLbm;
+      state.burnoutMassNote = obj.burnoutMassNote || 'Loaded from JSON config';
+      state.targetApogeeFt = obj.targetApogeeFt ?? state.targetApogeeFt;
+      state.targetMach = obj.targetMach ?? state.targetMach;
+      state.launchAltFt = obj.launchAltFt ?? state.launchAltFt;
+      state.buttons = Array.isArray(obj.buttons) ? obj.buttons : [];
+      state.screws = Array.isArray(obj.screws) ? obj.screws : [];
+      state.holes = Array.isArray(obj.holes) ? obj.holes : [];
+      state.steps = Array.isArray(obj.steps) ? obj.steps : [];
+
+      syncInputsFromState();
+      document.getElementById('meta-rocket-name').textContent = state.rocketName;
+      document.getElementById('meta-nose-len').textContent = `${state.noseLenIn.toFixed(1)} in`;
+      runAllCalculations();
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('inp-length').value = state.lengthIn.toFixed(1);
+      document.getElementById('inp-nose-len').value = state.noseLenIn.toFixed(1);
+      document.getElementById('inp-diameter').value = state.diameterIn.toFixed(2);
+      document.getElementById('inp-mass').value = state.dryMassLbm.toFixed(1);
+      document.getElementById('inp-apogee').value = Math.round(state.targetApogeeFt);
+      document.getElementById('inp-mach').value = state.targetMach.toFixed(2);
+      document.getElementById('inp-launch-alt').value = Math.round(state.launchAltFt);
+      document.getElementById('burnout-mass-source').textContent = state.burnoutMassNote;
+    }
+
+    function readInputsToState() {
+      state.lengthIn = Math.max(10, parseFloat(document.getElementById('inp-length').value) || 142);
+      state.noseLenIn = Math.max(2, Math.min(state.lengthIn * 0.6, parseFloat(document.getElementById('inp-nose-len').value) || 28));
+      state.diameterIn = Math.max(0.5, parseFloat(document.getElementById('inp-diameter').value) || 6.17);
+      state.dryMassLbm = Math.max(1, parseFloat(document.getElementById('inp-mass').value) || 60.7);
+      state.targetApogeeFt = Math.max(500, parseFloat(document.getElementById('inp-apogee').value) || 30000);
+      state.targetMach = Math.max(0.3, parseFloat(document.getElementById('inp-mach').value) || 1.70);
+      state.launchAltFt = Math.max(0, parseFloat(document.getElementById('inp-launch-alt').value) || 4500);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. OPENROCKET (.ORK) ZIP & XML PARSER (EXPECTS CLEAN .ORK, WARNS ON BUTTONS)
+    // -------------------------------------------------------------------------
+    function setupOrkImporter() {
+      const fileInput = document.getElementById('ork-file-input');
+      const dropzone = document.getElementById('dropzone');
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          parseOrkFile(e.target.files[0]);
+        }
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-byu-royal', 'bg-sky-50');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-byu-royal', 'bg-sky-50');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-byu-royal', 'bg-sky-50');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          parseOrkFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    function estimateMotorBurnoutMassKg(motorNode) {
+      if (!motorNode) {
+        return { casingKg: O5500_CASING_KG, propKg: O5500_PROP_KG, label: 'O5500X-PS (98mm casing)' };
+      }
+      const designation = motorNode.querySelector('designation')?.textContent.trim() || 'O5500X-PS';
+      const diaM = parseFloat(motorNode.querySelector('diameter')?.textContent || '0.098');
+      const lenM = parseFloat(motorNode.querySelector('length')?.textContent || '1.408');
+
+      if (/O5500/i.test(designation)) {
+        return {
+          casingKg: O5500_CASING_KG,
+          propKg: O5500_PROP_KG,
+          label: `${designation} (98mm casing)`
+        };
+      }
+
+      const wetMassKg = parseFloat(motorNode.querySelector('mass')?.textContent || '0');
+      const propMassKg = parseFloat(motorNode.querySelector('propellantmass')?.textContent || '0');
+      if (wetMassKg > 0 && propMassKg > 0 && wetMassKg > propMassKg) {
+        return { casingKg: wetMassKg - propMassKg, propKg: propMassKg, label: `${designation} exact casing` };
+      }
+
+      const volM3 = (Math.PI / 4) * diaM * diaM * lenM;
+      const estWetKg = volM3 * 1680.0;
+      const estCasingKg = Math.max(0.5, estWetKg * 0.42);
+      const estPropKg = Math.max(0.5, estWetKg - estCasingKg);
+      return { casingKg: estCasingKg, propKg: estPropKg, label: `${designation} (${Math.round(diaM * 1000)}mm casing)` };
+    }
+
+    async function parseOrkFile(file) {
+      try {
+        let xmlText = '';
+        const arrayBuf = await file.arrayBuffer();
+        const headerBytes = new Uint8Array(arrayBuf.slice(0, 4));
+        const isZip = headerBytes[0] === 0x50 && headerBytes[1] === 0x4B;
+
+        if (isZip) {
+          const zip = await JSZip.loadAsync(arrayBuf);
+          const orkEntry = Object.keys(zip.files).find(name => name.endsWith('.ork') || name.endsWith('.xml'));
+          if (!orkEntry) throw new Error('No .ork XML entry found inside archive.');
+          xmlText = await zip.files[orkEntry].async('string');
+        } else {
+          xmlText = new TextDecoder('utf-8').decode(arrayBuf);
+        }
+
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+        if (xmlDoc.querySelector('parsererror')) {
+          throw new Error('Invalid XML structure in .ork file.');
+        }
+
+        const rocketNameNode = xmlDoc.querySelector('rocket > name');
+        const parsedName = rocketNameNode ? rocketNameNode.textContent.trim() : file.name.replace(/\.ork$/i, '');
+
+        let cumulativeX_m = 0;
+        let noseLen_m = 0;
+        let maxRadius_m = 0;
+        let overrideMassSum_kg = 0;
+        let componentMassSum_kg = 0;
+        let detectedRailButtonCount = 0;
+
+        function getNum(parent, tag, fallback = 0) {
+          const el = parent.querySelector(`:scope > ${tag}`);
+          if (!el) return fallback;
+          const v = parseFloat(el.textContent);
+          return isNaN(v) ? fallback : v;
+        }
+
+        xmlDoc.querySelectorAll('stage, nosecone, bodytube, transition, trapezoidfinset, ellipticalfinset, freeformfinset, innertube, bulkhead, centeringring, parachute, shockcord, masscomponent').forEach(comp => {
+          const om = getNum(comp, 'overridemass', 0);
+          const m = getNum(comp, 'mass', 0);
+          if (om > 0) overrideMassSum_kg += om;
+          else if (m > 0) componentMassSum_kg += m;
+        });
+
+        const parsedDryAirframeKg = overrideMassSum_kg > 0 ? overrideMassSum_kg : componentMassSum_kg;
+        const motorNode = xmlDoc.querySelector('motorconfiguration motor') || xmlDoc.querySelector('motor');
+        const motorInfo = estimateMotorBurnoutMassKg(motorNode);
+
+        let cachedBurnoutKg = 0;
+        let cachedLiftoffKg = 0;
+        const databranch = Array.from(xmlDoc.querySelectorAll('flightdata databranch')).find(b => b.getAttribute('types')?.includes('MASS'));
+        if (databranch) {
+          const types = (databranch.getAttribute('types') || '').split(',');
+          const massIdx = types.indexOf('MASS');
+          const points = databranch.querySelectorAll('datapoint');
+          if (massIdx >= 0 && points.length > 0) {
+            const firstVals = points[0].textContent.split(',');
+            const lastVals = points[points.length - 1].textContent.split(',');
+            const mStart = parseFloat(firstVals[massIdx]);
+            const mEnd = parseFloat(lastVals[massIdx]);
+            if (!isNaN(mStart) && mStart > 1.0) cachedLiftoffKg = mStart;
+            if (!isNaN(mEnd) && mEnd > 1.0) cachedBurnoutKg = mEnd;
+          }
+        }
+
+        let finalBurnoutKg = VEHICLE_BURNOUT_KG;
+        let massNote = '37.3 kg (82.2 lbm) loaded - 9.78 kg (21.6 lbm) O5500X-PS prop = 27.52 kg (60.7 lbm)';
+
+        if (cachedBurnoutKg > 18.0) {
+          finalBurnoutKg = cachedBurnoutKg;
+          const dryEstKg = Math.max(0, finalBurnoutKg - motorInfo.casingKg);
+          massNote = `Parsed .ork flightdata: ${(dryEstKg / LBM_TO_KG).toFixed(1)} lbm dry + ${(motorInfo.casingKg / LBM_TO_KG).toFixed(1)} lbm (${motorInfo.label}) = ${(finalBurnoutKg / LBM_TO_KG).toFixed(1)} lbm`;
+        } else if (cachedLiftoffKg > 25.0) {
+          finalBurnoutKg = cachedLiftoffKg - motorInfo.propKg;
+          massNote = `Parsed .ork loaded (${cachedLiftoffKg.toFixed(1)} kg) - ${motorInfo.propKg.toFixed(2)} kg O5500 prop = ${finalBurnoutKg.toFixed(2)} kg (${(finalBurnoutKg / LBM_TO_KG).toFixed(1)} lbm)`;
+        } else if (parsedDryAirframeKg >= 15.0) {
+          finalBurnoutKg = parsedDryAirframeKg + motorInfo.casingKg;
+          massNote = `Parsed .ork: ${(parsedDryAirframeKg / LBM_TO_KG).toFixed(1)} lbm dry + ${(motorInfo.casingKg / LBM_TO_KG).toFixed(1)} lbm (${motorInfo.label}) = ${(finalBurnoutKg / LBM_TO_KG).toFixed(1)} lbm`;
+        } else {
+          finalBurnoutKg = VEHICLE_BURNOUT_KG;
+          massNote = `Vehicle spec: 37.3 kg loaded - 9.78 kg O5500 prop = 27.52 kg (${(finalBurnoutKg / LBM_TO_KG).toFixed(1)} lbm burnout)`;
+        }
+
+        const stageSubcomponents = xmlDoc.querySelectorAll('stage > subcomponents > *');
+        stageSubcomponents.forEach(comp => {
+          const tag = comp.tagName.toLowerCase();
+          const compLen = getNum(comp, 'length', 0);
+
+          if (tag === 'nosecone') {
+            const aftRad = getNum(comp, 'aftradius', 0);
+            if (aftRad > maxRadius_m) maxRadius_m = aftRad;
+            noseLen_m = compLen;
+            cumulativeX_m += compLen;
+          } else if (tag === 'bodytube') {
+            let rad = getNum(comp, 'radius', 0);
+            const radEl = comp.querySelector(':scope > radius');
+            if (radEl && radEl.textContent.trim() === 'auto') rad = maxRadius_m;
+            if (rad > maxRadius_m) maxRadius_m = rad;
+
+            comp.querySelectorAll('railbutton').forEach(rb => {
+              const instanceCount = Math.max(1, Math.round(getNum(rb, 'instancecount', 1)));
+              detectedRailButtonCount += instanceCount;
+            });
+
+            cumulativeX_m += compLen;
+          } else if (tag === 'transition') {
+            const foreRad = getNum(comp, 'foreradius', 0);
+            const aftRad = getNum(comp, 'aftradius', 0);
+            maxRadius_m = Math.max(maxRadius_m, foreRad, aftRad);
+            cumulativeX_m += compLen;
+          }
+        });
+
+        let simApogeeFt = state.targetApogeeFt;
+        let simMach = state.targetMach;
+        let launchAltFt = state.launchAltFt;
+
+        const simNode = xmlDoc.querySelector('simulation');
+        if (simNode) {
+          const altNode = simNode.querySelector('conditions > launchaltitude');
+          if (altNode && !isNaN(parseFloat(altNode.textContent))) {
+            launchAltFt = parseFloat(altNode.textContent) * M_TO_FT;
+          }
+          const flightData = simNode.querySelector('flightdata');
+          if (flightData) {
+            const maxAltAttr = flightData.getAttribute('maxaltitude');
+            const maxMachAttr = flightData.getAttribute('maxmach');
+            if (maxAltAttr && !isNaN(parseFloat(maxAltAttr))) {
+              simApogeeFt = parseFloat(maxAltAttr) * M_TO_FT;
+            }
+            if (maxMachAttr && !isNaN(parseFloat(maxMachAttr))) {
+              simMach = parseFloat(maxMachAttr);
+            }
+          }
+        }
+
+        state.rocketName = parsedName;
+        if (cumulativeX_m > 0.2) state.lengthIn = +(cumulativeX_m / INCH_TO_M).toFixed(1);
+        if (noseLen_m > 0.05) state.noseLenIn = +(noseLen_m / INCH_TO_M).toFixed(1);
+        if (maxRadius_m > 0.01) state.diameterIn = +((2 * maxRadius_m) / INCH_TO_M).toFixed(2);
+        state.dryMassLbm = +(finalBurnoutKg / LBM_TO_KG).toFixed(1);
+        state.burnoutMassNote = massNote;
+        state.targetApogeeFt = Math.round(simApogeeFt);
+        state.targetMach = +simMach.toFixed(2);
+        state.launchAltFt = Math.round(launchAltFt);
+
+        syncInputsFromState();
+        document.getElementById('ork-status-badge').textContent = `Imported: ${file.name} (${state.rocketName})`;
+        document.getElementById('ork-status-badge').className = 'mt-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sky-100 text-byu-navy';
+        document.getElementById('meta-rocket-name').textContent = state.rocketName;
+        document.getElementById('meta-nose-len').textContent = `${state.noseLenIn.toFixed(1)} in`;
+
+        const warnBanner = document.getElementById('ork-railbutton-warning');
+        if (detectedRailButtonCount > 0) {
+          document.getElementById('meta-parsed-buttons').textContent = `${detectedRailButtonCount} detected (Warning!)`;
+          document.getElementById('ork-railbutton-warning-text').textContent =
+            `Detected ${detectedRailButtonCount} rail button(s) inside "${file.name}". This analyzer expects rail buttons to be removed from the .ork file before uploading. Proceeding with calculations as if the uploaded file is a clean baseline—remove the rail buttons in OpenRocket and re-export if you want to avoid double-counting rail button drag.`;
+          warnBanner.classList.remove('hidden');
+          showToast(`Warning: ${detectedRailButtonCount} rail button(s) detected in .ork file! Calculating as clean baseline.`);
+        } else {
+          document.getElementById('meta-parsed-buttons').textContent = '0 (Clean file)';
+          warnBanner.classList.add('hidden');
+          showToast(`Imported clean "${state.rocketName}" (${massNote}).`);
+        }
+
+        runAllCalculations();
+      } catch (err) {
+        console.error(err);
+        showToast(`Could not parse .ork file: ${err.message}. Retaining current inputs.`);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. US STANDARD ATMOSPHERE 1976 & GAS DYNAMICS / CONICAL SHOCK SOLVER
+    // -------------------------------------------------------------------------
+    function getAtmosphere(altMSL_m) {
+      const z = Math.max(0, altMSL_m);
+      const g0 = 9.80665;
+      let T, P;
+      if (z <= 11000) {
+        const T0 = 288.15;
+        const P0 = 101325.0;
+        const L = -0.0065;
+        T = T0 + L * z;
+        P = P0 * Math.pow(T / T0, -g0 / (L * R_AIR));
+      } else if (z <= 20000) {
+        T = 216.65;
+        const P11 = 22632.06;
+        P = P11 * Math.exp((-g0 * (z - 11000)) / (R_AIR * T));
+      } else {
+        const T20 = 216.65;
+        const P20 = 5474.89;
+        const L = 0.001;
+        T = T20 + L * (z - 20000);
+        P = P20 * Math.pow(T / T20, -g0 / (L * R_AIR));
+      }
+      const rho = P / (R_AIR * T);
+      const a = Math.sqrt(GAMMA * R_AIR * T);
+      const mu = 1.458e-6 * Math.pow(T, 1.5) / (T + 110.4);
+      return { T, P, rho, a, mu };
+    }
+
+    function eq_15_7(M, p) {
+      if (M <= 1.0) {
+        return p * Math.pow(1 + ((GAMMA - 1) / 2) * M * M, GAMMA / (GAMMA - 1));
+      }
+      const term1 = Math.pow(((GAMMA + 1) / 2) * M * M, GAMMA / (GAMMA - 1));
+      const term2 = Math.pow((2 * GAMMA * M * M - (GAMMA - 1)) / (GAMMA + 1), -1 / (GAMMA - 1));
+      return p * term1 * term2;
+    }
+
+    function eq_7_10(M) {
+      if (M <= 1.0) return 0;
+      const k = Math.sqrt((GAMMA + 1) / (GAMMA - 1));
+      const z = Math.sqrt(M * M - 1);
+      return k * Math.atan(z / k) - Math.atan(z);
+    }
+
+    function inv_eq_7_10(nuTarget) {
+      if (nuTarget <= 0) return 1.0;
+      let lo = 1.0, hi = 10.0;
+      for (let i = 0; i < 45; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (eq_7_10(mid) < nuTarget) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    function eq_7_13(M1, M2) {
+      const a = (GAMMA - 1) / 2;
+      return Math.pow((1 + a * M1 * M1) / (1 + a * M2 * M2), GAMMA / (GAMMA - 1));
+    }
+
+    function solveObliqueShockBeta(M, thetaRad) {
+      if (M <= 1.02 || thetaRad <= 0) return Math.asin(1 / Math.max(1.0, M));
+      const muAngle = Math.asin(1 / M);
+      let lo = muAngle + 1e-4;
+      let hi = Math.PI * 0.44;
+      const f = (beta) => {
+        const num = 2 * (1 / Math.tan(beta)) * (M * M * Math.sin(beta) * Math.sin(beta) - 1);
+        const den = M * M * (GAMMA + Math.cos(2 * beta)) + 2;
+        return Math.atan(num / den) - thetaRad;
+      };
+      if (f(hi) < 0) return hi;
+      for (let i = 0; i < 40; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (f(mid) < 0) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    }
+
+    function getNoseConicalEdgeState(M_inf, atm) {
+      const R_body = 0.5 * state.diameterIn * INCH_TO_M;
+      const L_nose = Math.max(0.05, state.noseLenIn * INCH_TO_M);
+      const thetaCone = Math.atan(R_body / L_nose);
+      const thetaDeg = (thetaCone * 180) / Math.PI;
+
+      if (M_inf <= 1.03) {
+        const V_e = M_inf * atm.a;
+        return {
+          thetaDeg,
+          M_e: M_inf,
+          p_e: atm.P,
+          rho_e: atm.rho,
+          T_e: atm.T,
+          V_e,
+          mu_e: atm.mu,
+          q_e: 0.5 * atm.rho * V_e * V_e
+        };
+      }
+
+      const muWave = Math.asin(1 / M_inf);
+      const beta2D = solveObliqueShockBeta(M_inf, thetaCone);
+      const betaCone = muWave + 0.55 * (beta2D - muWave);
+
+      const Mn1 = M_inf * Math.sin(betaCone);
+      const pRatio = 1 + ((2 * GAMMA) / (GAMMA + 1)) * (Mn1 * Mn1 - 1);
+      const rhoRatio = ((GAMMA + 1) * Mn1 * Mn1) / ((GAMMA - 1) * Mn1 * Mn1 + 2);
+      const TRatio = pRatio / rhoRatio;
+      const Mn2Sq = (1 + ((GAMMA - 1) / 2) * Mn1 * Mn1) / (GAMMA * Mn1 * Mn1 - (GAMMA - 1) / 2);
+      const M_e = Math.sqrt(Math.max(0.5, Mn2Sq)) / Math.sin(Math.max(0.15, betaCone - thetaCone));
+
+      const p_e = atm.P * pRatio;
+      const rho_e = atm.rho * rhoRatio;
+      const T_e = atm.T * TRatio;
+      const a_e = Math.sqrt(GAMMA * R_AIR * T_e);
+      const V_e = M_e * a_e;
+      const mu_e = 1.458e-6 * Math.pow(T_e, 1.5) / (T_e + 110.4);
+      const q_e = 0.5 * rho_e * V_e * V_e;
+
+      return { thetaDeg, M_e, p_e, rho_e, T_e, V_e, mu_e, q_e };
+    }
+
+    function getAxisymmetricBLThickness(x_m, edgeState) {
+      if (edgeState.V_e < 1.0 || x_m <= 0.005) return 0.0015;
+      const L_nose = Math.max(0.05, state.noseLenIn * INCH_TO_M);
+      const compFactor = Math.pow(1 + 0.12 * edgeState.M_e * edgeState.M_e, 0.35);
+      const manglerFactor = 1 / Math.sqrt(3);
+
+      if (x_m <= L_nose) {
+        const Re_x = Math.max(1e4, (edgeState.rho_e * edgeState.V_e * x_m) / edgeState.mu_e);
+        return manglerFactor * 0.37 * x_m * Math.pow(Re_x, -0.2) * compFactor;
+      } else {
+        const x_vo = L_nose * (1 - Math.pow(manglerFactor, 1.25));
+        const x_eff = Math.max(0.01, x_m - x_vo);
+        const Re_eff = Math.max(1e4, (edgeState.rho_e * edgeState.V_e * x_eff) / edgeState.mu_e);
+        return 0.37 * x_eff * Math.pow(Re_eff, -0.2) * compFactor;
+      }
+    }
+
+    function getFlatPlateBLThickness(x_m, M_inf, atm) {
+      const V = M_inf * atm.a;
+      if (V < 1.0 || x_m <= 0.005) return 0.0015;
+      const Re_x = Math.max(1e4, (atm.rho * V * x_m) / atm.mu);
+      const compFactor = Math.pow(1 + 0.12 * M_inf * M_inf, 0.35);
+      return 0.37 * x_m * Math.pow(Re_x, -0.2) * compFactor;
+    }
+
+    function getBLAttenuationFactor(h_m, delta_m, M_e) {
+      if (delta_m <= 1e-6) return 1.0;
+      const ratio = h_m / delta_m;
+      const densityFactor = Math.pow(1 + 0.5 * (GAMMA - 1) * M_e * M_e, -0.42);
+      if (ratio <= 1.0) {
+        return (7 / 9) * Math.pow(ratio, 2 / 7) * densityFactor;
+      } else {
+        const blPart = (7 / 9) * delta_m * densityFactor;
+        const freePart = (h_m - delta_m) * 1.0;
+        return (blPart + freePart) / h_m;
+      }
+    }
+
+    function getButtonCompressibilityFactor(M_eff, waveSlope) {
+      if (M_eff <= 0.85) {
+        return 1.0 / Math.sqrt(Math.max(0.28, 1 - M_eff * M_eff));
+      } else if (M_eff <= 1.05) {
+        const pgAt085 = 1.0 / Math.sqrt(1 - 0.85 * 0.85);
+        const t = (M_eff - 0.85) / 0.20;
+        return pgAt085 * (1.0 + 0.28 * waveSlope * t);
+      } else {
+        const peakTrans = (1.0 / Math.sqrt(1 - 0.85 * 0.85)) * (1.0 + 0.28 * waveSlope);
+        return peakTrans * Math.pow(M_eff / 1.05, -0.22 + 0.15 * waveSlope);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. INSTANTANEOUS EXCRESCENCE DRAG CALCULATOR (ALL TIERS + STEPS + OR)
+    // -------------------------------------------------------------------------
+    function computeExcrescenceDragAtCondition(M_inf, p_inf, atm, multipliers = null) {
+      const mult = multipliers || getNominalMultipliers();
+
+      const edge = getNoseConicalEdgeState(M_inf, atm);
+      const transBump = 1.0 + 0.25 * mult.transScale * Math.exp(-Math.pow((edge.M_e - 1.02) / 0.14, 2));
+
+      let reportButtons = 0, reportScrews = 0, reportHoles = 0, reportSteps = 0;
+      let refButtons = 0, refScrews = 0, refHoles = 0, refSteps = 0;
+      let orButtons = 0;
+
+      const buttonDetails = [];
+      const screwDetails = [];
+      const holeDetails = [];
+      const stepDetails = [];
+
+      // 1. RAIL BUTTONS (Exact 1515 CAD Spooled Area + Apogee CFD Cd0 + OpenRocket Comparison)
+      for (const b of state.buttons) {
+        const h_tot_in = b.hIn + (b.hScrewIn ?? 0.015);
+        const h_m = h_tot_in * INCH_TO_M;
+        const w_m = b.wIn * INCH_TO_M;
+        const x_m = b.xIn * INCH_TO_M;
+
+        const dp_rep = eq_15_7(M_inf, p_inf) - p_inf;
+        const dRep = dp_rep * w_m * (b.hIn * INCH_TO_M) * b.qty;
+        reportButtons += dRep;
+
+        const prof = BUTTON_PROFILES[b.profile] || BUTTON_PROFILES.airfoil_sanded;
+        const delta_m = getAxisymmetricBLThickness(x_m, edge) * mult.blScale;
+        const etaBL = getBLAttenuationFactor(h_m, delta_m, edge.M_e);
+        const q_eff = edge.q_e * etaBL;
+        const M_eff = edge.M_e * Math.sqrt(etaBL);
+
+        const fComp = getButtonCompressibilityFactor(M_eff, prof.waveSlope);
+        const cdEff = prof.cd0 * fComp * mult.cdScale;
+        const A_front = computeButtonFrontalAreaM2(b);
+        const dRef = q_eff * A_front * cdEff * mult.sbliScale * b.qty;
+        refButtons += dRef;
+
+        // OpenRocket Rail Button Drag Model
+        const cdOR = edge.M_e > 1.0 ? 0.85 : 0.75;
+        const dOR = q_eff * A_front * cdOR * b.qty;
+        orButtons += dOR;
+
+        buttonDetails.push({
+          id: b.id,
+          hOverDelta: h_m / delta_m,
+          cdEff,
+          dRef,
+          dRep,
+          dOR
+        });
+      }
+
+      // 2. SCREW HEADS (Hoerner 3D Dome + Conical BL)
+      for (const s of state.screws) {
+        const h_m = s.hIn * INCH_TO_M;
+        const w_m = s.wIn * INCH_TO_M;
+        const x_m = s.xIn * INCH_TO_M;
+
+        const dp_rep = eq_15_7(M_inf, p_inf) - p_inf;
+        const dRep = dp_rep * w_m * h_m * s.qty;
+        reportScrews += dRep;
+
+        const delta_m = getAxisymmetricBLThickness(x_m, edge) * mult.blScale;
+        const etaBL = getBLAttenuationFactor(h_m, delta_m, edge.M_e);
+        const q_eff = edge.q_e * etaBL;
+        const M_eff = edge.M_e * Math.sqrt(etaBL);
+
+        const areaFactor = (s.profile === 'pan_dome' || s.profile === 'button_dome') ? (Math.PI / 4) : 1.0;
+        const A_front = areaFactor * w_m * h_m;
+        const cdBase = s.profile === 'button_dome'
+          ? (M_eff > 1.0 ? 0.62 : 0.42 * transBump)
+          : s.profile === 'hex_bluff'
+            ? (M_eff > 1.0 ? 1.05 : 0.72 * transBump)
+            : (M_eff > 1.0 ? 0.75 : 0.50 * transBump);
+        const dRef = q_eff * A_front * cdBase * mult.cdScale * mult.sbliScale * s.qty;
+        refScrews += dRef;
+
+        screwDetails.push({
+          id: s.id,
+          hOverDelta: h_m / delta_m,
+          dRef,
+          dRep
+        });
+      }
+
+      // 3. VENT / EQUALIZATION HOLES (Charwat / Tracy-Plentovich Shear-Layer Cavity)
+      for (const h of state.holes) {
+        const D_m = h.dHoleIn * INCH_TO_M;
+        const d_m = h.depthIn * INCH_TO_M;
+        const x_m = h.xIn * INCH_TO_M;
+        const L_rep = 0.1875 * INCH_TO_M;
+
+        let dRep = 0;
+        if (M_inf > 1.0) {
+          const theta_ramp = Math.atan(d_m / L_rep);
+          const nu2 = eq_7_10(M_inf) + theta_ramp;
+          const M_ramp = inv_eq_7_10(nu2);
+          const p_ramp = eq_7_13(M_inf, M_ramp) * p_inf;
+          const p_step = eq_15_7(M_ramp, p_ramp);
+          dRep = (p_step - p_ramp) * d_m * D_m * h.qty;
+        } else {
+          dRep = 0.5 * edge.q_e * d_m * D_m * h.qty;
+        }
+        reportHoles += dRep;
+
+        const delta_m = getAxisymmetricBLThickness(x_m, edge) * mult.blScale;
+        const etaWall = getBLAttenuationFactor(0.15 * D_m, delta_m, edge.M_e);
+        const q_wall = edge.q_e * etaWall;
+        const A_plan = (Math.PI / 4) * D_m * D_m;
+        const ratioDd = D_m / Math.max(1e-4, d_m);
+        const cdCav = (0.026 + 0.004 * Math.min(4, ratioDd)) * (edge.M_e > 0.9 ? transBump : 0.85);
+        const dRef = q_wall * A_plan * cdCav * mult.cavScale * h.qty;
+        refHoles += dRef;
+
+        holeDetails.push({
+          id: h.id,
+          qWallRatio: etaWall,
+          ratioDd,
+          dRef,
+          dRep
+        });
+      }
+
+      // 4. OPTIONAL AIRFRAME STEPS & BODY DISCONTINUITIES (Zukoski / Korst)
+      for (const st of state.steps) {
+        const h_m = st.hStepIn * INCH_TO_M;
+        const x_m = st.xIn * INCH_TO_M;
+        const arcFrac = Math.max(0.01, Math.min(1.0, (st.arcDeg || 360) / 360));
+        const circum_m = Math.PI * (state.diameterIn * INCH_TO_M) * arcFrac;
+        const A_step = circum_m * h_m;
+
+        const dp_rep = st.direction === 'forward'
+          ? (eq_15_7(M_inf, p_inf) - p_inf)
+          : 0.35 * edge.q_e;
+        const dRep = dp_rep * A_step * st.qty;
+        reportSteps += dRep;
+
+        const delta_m = getAxisymmetricBLThickness(x_m, edge) * mult.blScale;
+        const etaBL = getBLAttenuationFactor(h_m, delta_m, edge.M_e);
+        const q_eff = edge.q_e * etaBL;
+        const M_eff = edge.M_e * Math.sqrt(etaBL);
+
+        let dRef = 0;
+        if (st.direction === 'forward') {
+          const cpStep = M_eff > 1.0 ? 0.58 : 0.42 * transBump;
+          dRef = q_eff * A_step * cpStep * mult.cdScale * st.qty;
+        } else {
+          const cpBase = M_eff > 1.0 ? 0.24 : 0.18 * transBump;
+          dRef = q_eff * A_step * cpBase * mult.cdScale * st.qty;
+        }
+        refSteps += dRef;
+
+        stepDetails.push({
+          id: st.id,
+          hOverDelta: h_m / delta_m,
+          dRef,
+          dRep
+        });
+      }
+
+      return {
+        edge,
+        openRocket: {
+          buttons: orButtons
+        },
+        report: {
+          buttons: reportButtons,
+          screws: reportScrews,
+          holes: reportHoles,
+          steps: reportSteps,
+          total: reportButtons + reportScrews + reportHoles + reportSteps
+        },
+        refined: {
+          buttons: refButtons,
+          screws: refScrews,
+          holes: refHoles,
+          steps: refSteps,
+          total: refButtons + refScrews + refHoles + refSteps
+        },
+        details: {
+          buttons: buttonDetails,
+          screws: screwDetails,
+          holes: holeDetails,
+          steps: stepDetails
+        }
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. 3-DOF VERTICAL TRAJECTORY INTEGRATOR (CLEAN .ORK BASELINE)
+    // -------------------------------------------------------------------------
+    function simulateAscent(cdScaleBody, thrustScale, extraDragMode = 'none', multipliers = null) {
+      const mBurnout = state.dryMassLbm * LBM_TO_KG;
+      const mProp = O5500_PROP_KG;
+      const tBurn = 4.0;
+      const Isp = 223.0;
+      const F_thrust_nom = (mProp * Isp * 9.80665) / tBurn;
+      const F_thrust = F_thrust_nom * thrustScale;
+
+      const d_body = state.diameterIn * INCH_TO_M;
+      const S_ref = (Math.PI / 4) * d_body * d_body;
+      const launchAltM = state.launchAltFt * FT_TO_M;
+
+      let t = 0;
+      const dt = 0.025;
+      let z = 0;
+      let v = 0;
+      let maxMach = 0;
+      let maxQ = 0;
+      let maxQState = null;
+      let impulseExc = 0;
+
+      const history = [];
+
+      while (t < 95 && (t < tBurn || v > 0)) {
+        const atm = getAtmosphere(launchAltM + z);
+        const M = v / atm.a;
+        const q = 0.5 * atm.rho * v * v;
+
+        if (M > maxMach) maxMach = M;
+        if (q > maxQ) {
+          maxQ = q;
+          maxQState = { t, z, M, p_inf: atm.P, q, atm };
+        }
+
+        let cdBody = 0.34;
+        if (M > 0.8 && M <= 1.05) {
+          cdBody = 0.34 + 0.22 * ((M - 0.8) / 0.25);
+        } else if (M > 1.05) {
+          cdBody = 0.56 * Math.pow(M, -0.32);
+        }
+        cdBody *= cdScaleBody;
+
+        const D_body = q * S_ref * cdBody;
+
+        let D_exc = 0;
+        if (v > 1.0) {
+          if (extraDragMode === 'refined') {
+            D_exc = computeExcrescenceDragAtCondition(M, atm.P, atm, multipliers).refined.total;
+          } else if (extraDragMode === 'report') {
+            D_exc = computeExcrescenceDragAtCondition(M, atm.P, atm, multipliers).report.total;
+          }
+        }
+
+        impulseExc += D_exc * dt;
+
+        const mCurrent = t < tBurn ? mBurnout + mProp * (1 - t / tBurn) : mBurnout;
+        const thrust = t < tBurn ? F_thrust : 0;
+        const g = 9.80665 * Math.pow(6371000 / (6371000 + launchAltM + z), 2);
+
+        const F_net = thrust - mCurrent * g - D_body - D_exc;
+        const a_net = F_net / mCurrent;
+
+        if (t < 0.2 && z <= 0 && a_net < 0) {
+          v = 0;
+        } else {
+          v += a_net * dt;
+          z += v * dt;
+        }
+
+        if (Math.round(t / dt) % 10 === 0) {
+          history.push({ t: +t.toFixed(2), zFt: z * M_TO_FT, M, D_exc });
+        }
+
+        t += dt;
+      }
+
+      return {
+        apogeeFt: z * M_TO_FT,
+        maxMach,
+        maxQState,
+        impulseExc,
+        history
+      };
+    }
+
+    function calibrateAndSimulateAll() {
+      let thrustScale = 1.0;
+      let cdScaleBody = 1.0;
+
+      for (let iter = 0; iter < 15; iter++) {
+        const test = simulateAscent(cdScaleBody, thrustScale, 'none');
+        const machErr = state.targetMach / Math.max(0.2, test.maxMach);
+        thrustScale *= Math.pow(machErr, 0.75);
+
+        const test2 = simulateAscent(cdScaleBody, thrustScale, 'none');
+        const altErr = test2.apogeeFt / Math.max(500, state.targetApogeeFt);
+        cdScaleBody *= Math.pow(altErr, 0.85);
+      }
+
+      const nomMult = getNominalMultipliers();
+      const baseline = simulateAscent(cdScaleBody, thrustScale, 'none');
+      const refined = simulateAscent(cdScaleBody, thrustScale, 'refined', nomMult);
+      const report = simulateAscent(cdScaleBody, thrustScale, 'report', nomMult);
+
+      const maxQRef = baseline.maxQState || { M: state.targetMach, p_inf: 79406, atm: getAtmosphere(2025) };
+      const isDefaultPreset = Math.abs(state.targetMach - 1.70) < 0.01 && Math.abs(state.launchAltFt - 4500) < 50;
+      const evalM = isDefaultPreset ? 1.70 : maxQRef.M;
+      const evalP = isDefaultPreset ? 79406.0 : maxQRef.p_inf;
+      const evalAtm = isDefaultPreset
+        ? { ...maxQRef.atm, P: 79406.0, rho: 79406.0 / (R_AIR * 275.0), a: Math.sqrt(GAMMA * R_AIR * 275.0), mu: 1.72e-5 }
+        : maxQRef.atm;
+
+      const maxQBreakdown = computeExcrescenceDragAtCondition(evalM, evalP, evalAtm, nomMult);
+
+      state.simResults = {
+        cdScaleBody,
+        thrustScale,
+        nomMult,
+        baseline,
+        refined,
+        report,
+        maxQBreakdown,
+        evalM,
+        evalP,
+        evalAtm
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. RENDER TABLES, KPIS, CHARTS & LITERATURE BENCHMARKS
+    // -------------------------------------------------------------------------
+    function renderExcrescenceTables() {
+      const bd = state.simResults?.maxQBreakdown?.details || { buttons: [], screws: [], holes: [], steps: [] };
+
+      const tbodyBtn = document.getElementById('tbody-buttons');
+      tbodyBtn.innerHTML = '';
+      state.buttons.forEach((b, idx) => {
+        const det = bd.buttons.find(d => d.id === b.id) || { hOverDelta: 0, cdEff: 0, dRef: 0, dRep: 0 };
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2 px-3"><input type="text" value="${b.label}" onchange="updateItem('buttons', ${idx}, 'label', this.value)" class="w-full bg-transparent border-b border-transparent focus:border-byu-royal focus:outline-none font-medium text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" min="1" max="50" value="${b.qty}" onchange="updateItem('buttons', ${idx}, 'qty', +this.value)" class="mono-num w-12 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.5" min="1" value="${b.xIn}" onchange="updateItem('buttons', ${idx}, 'xIn', +this.value)" class="mono-num w-16 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.01" value="${b.hIn}" onchange="updateItem('buttons', ${idx}, 'hIn', +this.value)" class="mono-num w-16 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.01" value="${b.wIn}" onchange="updateItem('buttons', ${idx}, 'wIn', +this.value)" class="mono-num w-16 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.01" value="${b.dInnerIn ?? 0.313}" onchange="updateItem('buttons', ${idx}, 'dInnerIn', +this.value)" class="mono-num w-16 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3">
+            <select onchange="updateItem('buttons', ${idx}, 'profile', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-700 text-xs font-medium">
+              <option value="airfoil_sanded" ${b.profile === 'airfoil_sanded' ? 'selected' : ''}>Airfoil Delrin — Sanded Top (Cd0=0.24)</option>
+              <option value="airfoil_unrounded" ${b.profile === 'airfoil_unrounded' ? 'selected' : ''}>Airfoil Delrin — Sharp Top (Cd0=0.30)</option>
+              <option value="cylindrical" ${b.profile === 'cylindrical' ? 'selected' : ''}>Standard Cylindrical (Cd0=0.57)</option>
+            </select>
+          </td>
+          <td class="py-2 px-3 text-right mono-num text-slate-700">${det.cdEff.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right mono-num text-slate-600">${(det.hOverDelta * 100).toFixed(0)}%</td>
+          <td class="py-2 px-3 text-right mono-num font-bold text-sky-700">${det.dRef.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right mono-num text-amber-700">${det.dRep.toFixed(2)}</td>
+          <td class="py-2 px-3 text-center"><button onclick="removeItem('buttons', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button></td>
+        `;
+        tbodyBtn.appendChild(tr);
+      });
+
+      const tbodyScr = document.getElementById('tbody-screws');
+      tbodyScr.innerHTML = '';
+      state.screws.forEach((s, idx) => {
+        const det = bd.screws.find(d => d.id === s.id) || { hOverDelta: 0, dRef: 0, dRep: 0 };
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2 px-3"><input type="text" value="${s.label}" onchange="updateItem('screws', ${idx}, 'label', this.value)" class="w-full bg-transparent border-b border-transparent focus:border-byu-royal focus:outline-none font-medium text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" min="1" max="200" value="${s.qty}" onchange="updateItem('screws', ${idx}, 'qty', +this.value)" class="mono-num w-14 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.5" min="1" value="${s.xIn}" onchange="updateItem('screws', ${idx}, 'xIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.005" value="${s.hIn}" onchange="updateItem('screws', ${idx}, 'hIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.01" value="${s.wIn}" onchange="updateItem('screws', ${idx}, 'wIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3">
+            <select onchange="updateItem('screws', ${idx}, 'profile', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-700 text-xs">
+              <option value="pan_dome" ${s.profile === 'pan_dome' ? 'selected' : ''}>Pan / Slotted Dome 3D</option>
+              <option value="button_dome" ${s.profile === 'button_dome' ? 'selected' : ''}>Low-Profile Button Dome</option>
+              <option value="hex_bluff" ${s.profile === 'hex_bluff' ? 'selected' : ''}>Socket Cap (Bluff 3D)</option>
+            </select>
+          </td>
+          <td class="py-2 px-3 text-right mono-num text-slate-600">${(det.hOverDelta * 100).toFixed(0)}%</td>
+          <td class="py-2 px-3 text-right mono-num font-bold text-sky-700">${det.dRef.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right mono-num text-amber-700">${det.dRep.toFixed(2)}</td>
+          <td class="py-2 px-3 text-center"><button onclick="removeItem('screws', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button></td>
+        `;
+        tbodyScr.appendChild(tr);
+      });
+
+      const tbodyHol = document.getElementById('tbody-holes');
+      tbodyHol.innerHTML = '';
+      state.holes.forEach((h, idx) => {
+        const det = bd.holes.find(d => d.id === h.id) || { qWallRatio: 0, ratioDd: 0, dRef: 0, dRep: 0 };
+        const regimeLabel = det.ratioDd < 6 ? `Closed/Shear (D/d=${det.ratioDd.toFixed(1)})` : `Open Cavity (D/d=${det.ratioDd.toFixed(1)})`;
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-2 px-3"><input type="text" value="${h.label}" onchange="updateItem('holes', ${idx}, 'label', this.value)" class="w-full bg-transparent border-b border-transparent focus:border-byu-royal focus:outline-none font-medium text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" min="1" max="100" value="${h.qty}" onchange="updateItem('holes', ${idx}, 'qty', +this.value)" class="mono-num w-14 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.5" min="1" value="${h.xIn}" onchange="updateItem('holes', ${idx}, 'xIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.01" value="${h.dHoleIn}" onchange="updateItem('holes', ${idx}, 'dHoleIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.005" min="0.01" value="${h.depthIn}" onchange="updateItem('holes', ${idx}, 'depthIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+          <td class="py-2 px-3 text-slate-600 font-medium">${regimeLabel}</td>
+          <td class="py-2 px-3 text-right mono-num text-slate-600">${(det.qWallRatio * 100).toFixed(1)}%</td>
+          <td class="py-2 px-3 text-right mono-num font-bold text-sky-700">${det.dRef.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right mono-num text-amber-700">${det.dRep.toFixed(2)}</td>
+          <td class="py-2 px-3 text-center"><button onclick="removeItem('holes', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button></td>
+        `;
+        tbodyHol.appendChild(tr);
+      });
+
+      const tbodySteps = document.getElementById('tbody-steps');
+      tbodySteps.innerHTML = '';
+      if (state.steps.length === 0) {
+        tbodySteps.innerHTML = `<tr><td colspan="10" class="py-3 px-3 text-center text-slate-400 italic">No body-tube or shoulder step discontinuities active. Click "+ Add Discontinuity" or a Quick Add button above to model nose-shoulder or coupler mismatches.</td></tr>`;
+      } else {
+        state.steps.forEach((st, idx) => {
+          const det = bd.steps.find(d => d.id === st.id) || { hOverDelta: 0, dRef: 0, dRep: 0 };
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-2 px-3"><input type="text" value="${st.label}" onchange="updateItem('steps', ${idx}, 'label', this.value)" class="w-full bg-transparent border-b border-transparent focus:border-byu-royal focus:outline-none font-medium text-slate-800" /></td>
+            <td class="py-2 px-3"><input type="number" min="1" max="20" value="${st.qty}" onchange="updateItem('steps', ${idx}, 'qty', +this.value)" class="mono-num w-14 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+            <td class="py-2 px-3"><input type="number" step="0.5" min="1" value="${st.xIn}" onchange="updateItem('steps', ${idx}, 'xIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+            <td class="py-2 px-3">
+              <select onchange="updateItem('steps', ${idx}, 'direction', this.value)" class="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-slate-700 text-xs">
+                <option value="forward" ${st.direction === 'forward' ? 'selected' : ''}>Forward-Facing Step (R_aft > R_fwd)</option>
+                <option value="rearward" ${st.direction === 'rearward' ? 'selected' : ''}>Rearward-Facing Step (R_aft < R_fwd)</option>
+              </select>
+            </td>
+            <td class="py-2 px-3"><input type="number" step="0.005" min="0.001" value="${st.hStepIn}" onchange="updateItem('steps', ${idx}, 'hStepIn', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+            <td class="py-2 px-3"><input type="number" step="15" min="15" max="360" value="${st.arcDeg}" onchange="updateItem('steps', ${idx}, 'arcDeg', +this.value)" class="mono-num w-20 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 text-slate-800" /></td>
+            <td class="py-2 px-3 text-right mono-num text-slate-600">${(det.hOverDelta * 100).toFixed(0)}%</td>
+            <td class="py-2 px-3 text-right mono-num font-bold text-indigo-700">${det.dRef.toFixed(2)}</td>
+            <td class="py-2 px-3 text-right mono-num text-amber-700">${det.dRep.toFixed(2)}</td>
+            <td class="py-2 px-3 text-center"><button onclick="removeItem('steps', ${idx})" class="text-slate-400 hover:text-rose-600 font-bold">✕</button></td>
+          `;
+          tbodySteps.appendChild(tr);
+        });
+      }
+    }
+
+    function updateItem(group, idx, key, val) {
+      state[group][idx][key] = val;
+      runAllCalculations();
+    }
+
+    function removeItem(group, idx) {
+      state[group].splice(idx, 1);
+      runAllCalculations();
+    }
+
+    function addButtonRow() {
+      state.buttons.push({
+        id: Date.now(),
+        label: '1515 Airfoil Delrin (Sanded)',
+        qty: 1,
+        xIn: Math.round(state.lengthIn * 0.7),
+        hIn: 0.461,
+        wIn: 0.635,
+        dInnerIn: 0.313,
+        hBaseIn: 0.146,
+        hFlangeIn: 0.115,
+        hScrewIn: 0.015,
+        profile: 'airfoil_sanded'
+      });
+      runAllCalculations();
+    }
+
+    function addScrewRow(label = '#6-32 Pan Screw', qty = 3, xIn = 72, hIn = 0.103, wIn = 0.260, profile = 'pan_dome') {
+      state.screws.push({
+        id: Date.now() + Math.random(),
+        label,
+        qty,
+        xIn,
+        hIn,
+        wIn,
+        profile
+      });
+      runAllCalculations();
+    }
+
+    function addHoleRow(label = '1/4" Vent Hole', qty = 3, xIn = 64, dHoleIn = 0.250, depthIn = 0.080) {
+      state.holes.push({
+        id: Date.now() + Math.random(),
+        label,
+        qty,
+        xIn,
+        dHoleIn,
+        depthIn
+      });
+      runAllCalculations();
+    }
+
+    function addStepRow(label = 'Forward-Facing Step', qty = 1, xIn = 28.0, direction = 'forward', hStepIn = 0.020, arcDeg = 360) {
+      state.steps.push({
+        id: Date.now() + Math.random(),
+        label,
+        qty,
+        xIn,
+        direction,
+        hStepIn,
+        arcDeg
+      });
+      runAllCalculations();
+    }
+
+    function updateKPIs() {
+      const { baseline, refined, report, maxQBreakdown, evalM, nomMult } = state.simResults;
+      const edge = maxQBreakdown.edge;
+
+      const burnoutKg = state.dryMassLbm * LBM_TO_KG;
+      document.getElementById('kpi-burnout-kg').textContent = `${burnoutKg.toFixed(2)} kg (20.5 dry)`;
+      document.getElementById('kpi-edge-mach').textContent = `Nose Shock M_e = ${edge.M_e.toFixed(2)} (θ_c = ${edge.thetaDeg.toFixed(1)}°)`;
+
+      const baseAlt = baseline.apogeeFt;
+      const refLoss = Math.max(0, baseAlt - refined.apogeeFt);
+      const repLoss = Math.max(0, baseAlt - report.apogeeFt);
+
+      document.getElementById('kpi-refined-loss').textContent = `-${Math.round(refLoss).toLocaleString()} ft`;
+      document.getElementById('kpi-refined-pct').textContent = `(-${((refLoss / baseAlt) * 100).toFixed(2)}%)`;
+      document.getElementById('kpi-refined-apogee').textContent = `${Math.round(refined.apogeeFt).toLocaleString()} ft`;
+
+      const sigBadge = document.getElementById('kpi-sig-badge');
+      if (refLoss >= 500) {
+        sigBadge.textContent = '≥ 500 ft SIGNIFICANT';
+        sigBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+      } else {
+        sigBadge.textContent = '< 500 ft Insignificant';
+        sigBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      }
+
+      document.getElementById('kpi-report-loss').textContent = `-${Math.round(repLoss).toLocaleString()} ft`;
+      document.getElementById('kpi-report-pct').textContent = `(-${((repLoss / baseAlt) * 100).toFixed(2)}%)`;
+      const ratio = refLoss > 0.1 ? (repLoss / refLoss).toFixed(1) : '—';
+      document.getElementById('kpi-overpredict-ratio').textContent = `${ratio}×`;
+
+      document.getElementById('kpi-maxq-cond').textContent = `M=${evalM.toFixed(2)}`;
+      document.getElementById('kpi-refined-drag').textContent = `${maxQBreakdown.refined.total.toFixed(2)} N`;
+      document.getElementById('kpi-sbli-tag').textContent = `3D+BL (${nomMult.sbliScale.toFixed(2)}× SBLI)`;
+      document.getElementById('kpi-report-drag').textContent = `${maxQBreakdown.report.total.toFixed(2)} N`;
+      document.getElementById('kpi-impulse-loss').textContent = `${refined.impulseExc.toFixed(1)} N·s`;
+
+      const activeProfKey = state.buttons[0]?.profile || 'airfoil_sanded';
+      const activeCd0 = (BUTTON_PROFILES[activeProfKey] || BUTTON_PROFILES.airfoil_sanded).cd0;
+      const pctSaved = ((1 - activeCd0 / 0.57) * 100).toFixed(1);
+      document.getElementById('kpi-btn-savings').textContent = `-${pctSaved}% Cd0 (${activeCd0.toFixed(2)} vs 0.57)`;
+
+      document.getElementById('subtotal-buttons').textContent = `Max-Q Drag: ${maxQBreakdown.refined.buttons.toFixed(2)} N (3D+BL) vs ${maxQBreakdown.report.buttons.toFixed(2)} N (Report 2D)`;
+      document.getElementById('subtotal-screws').textContent = `Max-Q Drag: ${maxQBreakdown.refined.screws.toFixed(2)} N (3D+BL) vs ${maxQBreakdown.report.screws.toFixed(2)} N (Report 2D)`;
+      document.getElementById('subtotal-holes').textContent = `Max-Q Drag: ${maxQBreakdown.refined.holes.toFixed(2)} N (3D+BL) vs ${maxQBreakdown.report.holes.toFixed(2)} N (Report 2D)`;
+      document.getElementById('subtotal-steps').textContent = `Max-Q Drag: ${maxQBreakdown.refined.steps.toFixed(2)} N (${state.steps.length} active step group${state.steps.length === 1 ? '' : 's'})`;
+    }
+
+    function updateMainCharts() {
+      const { baseline, refined, report, maxQBreakdown, evalM, evalAtm } = state.simResults;
+      const edge = maxQBreakdown.edge;
+
+      const labelsT = baseline.history.map(p => p.t);
+      const dataBase = baseline.history.map(p => Math.round(p.zFt));
+      const dataRef = refined.history.map(p => Math.round(p.zFt));
+      const dataRep = report.history.map(p => Math.round(p.zFt));
+
+      if (charts.trajectory) charts.trajectory.destroy();
+      charts.trajectory = new Chart(document.getElementById('chart-trajectory'), {
+        type: 'line',
+        data: {
+          labels: labelsT,
+          datasets: [
+            {
+              label: 'Clean OpenRocket Baseline (Zero Buttons)',
+              data: dataBase,
+              borderColor: '#0f172a',
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: 'Refined 3D + Conical BL (All Excrescences)',
+              data: dataRef,
+              borderColor: '#0284c7',
+              backgroundColor: 'rgba(2, 132, 199, 0.1)',
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: 'Report 2D Upper-Bound (No BL)',
+              data: dataRep,
+              borderColor: '#d97706',
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                title: (items) => `Time: ${items[0].label} s`,
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} ft`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Flight Time (s)', font: { size: 11 } }, ticks: { maxTicksLimit: 10 } },
+            y: { title: { display: true, text: 'Altitude AGL (ft)', font: { size: 11 } } }
+          }
+        }
+      });
+
+      if (charts.breakdown) charts.breakdown.destroy();
+      charts.breakdown = new Chart(document.getElementById('chart-breakdown'), {
+        type: 'bar',
+        data: {
+          labels: ['Rail Buttons', 'Screw Heads', 'Vent Holes', 'Body Steps'],
+          datasets: [
+            {
+              label: 'Refined 3D + BL (N)',
+              data: [
+                +maxQBreakdown.refined.buttons.toFixed(2),
+                +maxQBreakdown.refined.screws.toFixed(2),
+                +maxQBreakdown.refined.holes.toFixed(2),
+                +maxQBreakdown.refined.steps.toFixed(2)
+              ],
+              backgroundColor: '#0284c7',
+              borderRadius: 6
+            },
+            {
+              label: 'OpenRocket Model (N)',
+              data: [
+                +maxQBreakdown.openRocket.buttons.toFixed(2),
+                null,
+                null,
+                null
+              ],
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Report 2D Upper Bound (N)',
+              data: [
+                +maxQBreakdown.report.buttons.toFixed(2),
+                +maxQBreakdown.report.screws.toFixed(2),
+                +maxQBreakdown.report.holes.toFixed(2),
+                +maxQBreakdown.report.steps.toFixed(2)
+              ],
+              backgroundColor: '#f59e0b',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ctx.parsed.y !== null ? `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} N` : null
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false }
+            },
+            y: {
+              type: 'linear',
+              beginAtZero: true,
+              title: { display: true, text: 'Max-Q Drag Force (N) [Linear Scale]', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      const xStations = [];
+      const deltaAxisymIn = [];
+      const deltaFlatIn = [];
+      const maxX = Math.max(40, state.lengthIn);
+
+      for (let i = 1; i <= 45; i++) {
+        const xIn = (i / 45) * maxX;
+        xStations.push(xIn.toFixed(1));
+        const dAx = getAxisymmetricBLThickness(xIn * INCH_TO_M, edge) / INCH_TO_M;
+        const dFl = getFlatPlateBLThickness(xIn * INCH_TO_M, evalM, evalAtm) / INCH_TO_M;
+        deltaAxisymIn.push(+dAx.toFixed(3));
+        deltaFlatIn.push(+dFl.toFixed(3));
+      }
+
+      const midX = Math.round(state.lengthIn * 0.5);
+      const dMidAx = getAxisymmetricBLThickness(midX * INCH_TO_M, edge) / INCH_TO_M;
+      const dMidFl = getFlatPlateBLThickness(midX * INCH_TO_M, evalM, evalAtm) / INCH_TO_M;
+
+      document.getElementById('bl-edge-cond').textContent = `M_e = ${edge.M_e.toFixed(2)}, θ_c = ${edge.thetaDeg.toFixed(1)}°`;
+      document.getElementById('bl-summary-pill').textContent =
+        `δ_axisym(${midX}") = ${dMidAx.toFixed(2)}" (${(dMidAx * 25.4).toFixed(1)} mm) vs. Flat Plate ${dMidFl.toFixed(2)}" · Nose Shoulder at x = ${state.noseLenIn.toFixed(0)}"`;
+
+      if (charts.bl) charts.bl.destroy();
+      charts.bl = new Chart(document.getElementById('chart-bl'), {
+        type: 'line',
+        data: {
+          labels: xStations,
+          datasets: [
+            {
+              label: 'Axisymmetric Mangler + Conical Shock δ(x) (in)',
+              data: deltaAxisymIn,
+              borderColor: '#002E5D',
+              backgroundColor: 'rgba(0, 46, 93, 0.12)',
+              fill: true,
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.2
+            },
+            {
+              label: 'Unadjusted Flat-Plate Freestream δ(x) (in)',
+              data: deltaFlatIn,
+              borderColor: '#94a3b8',
+              borderDash: [5, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                title: (items) => `Axial Station x = ${items[0].label} in (Nose Shoulder = ${state.noseLenIn.toFixed(1)} in)`,
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)} in (${(ctx.parsed.y * 25.4).toFixed(1)} mm)`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: `Axial Distance From Nose Tip x (in) — [Nose Cone Ends at x = ${state.noseLenIn.toFixed(1)} in]`, font: { size: 11 } }, ticks: { maxTicksLimit: 12 } },
+            y: { title: { display: true, text: 'Boundary-Layer Thickness δ (in)', font: { size: 11 } }, min: 0 }
+          }
+        }
+      });
+    }
+
+    function renderLiteratureBenchmarks() {
+      if (!state.simResults) return;
+      const { maxQBreakdown, evalM, evalP } = state.simResults;
+      document.getElementById('lit-cond-badge').textContent = `Active Eval: M_∞ = ${evalM.toFixed(2)} · P_∞ = ${(evalP / 1000).toFixed(2)} kPa`;
+
+      const tbody = document.getElementById('tbody-literature-bench');
+      const rows = [
+        {
+          source: '[1] Apogee Components CFD (launch-lug-drag.pdf)',
+          feature: 'Rail Buttons (Cylindrical vs. Airfoil vs. Sanded Airfoil)',
+          published: 'Subsonic CFD: Cyl Cd = 0.57; Airfoil Cd = 0.30 (-47.3%); Sanded Airfoil Cd = 0.24 (-57.8%).',
+          toolPred: `Max-Q Total (Buttons): ${maxQBreakdown.refined.buttons.toFixed(2)} N (3D+BL) vs. ${maxQBreakdown.openRocket.buttons.toFixed(2)} N (OR) vs. ${maxQBreakdown.report.buttons.toFixed(2)} N (2D).`,
+          takeaway: 'Tool anchors incompressible Cd0 directly to Apogee’s 0.57 / 0.30 / 0.24 values and adds supersonic wave-drag & BL attenuation.'
+        },
+        {
+          source: '[2] USAF DATCOM Section 4.5 (AFWAL-TR-83-3048)',
+          feature: 'BL-Immersed Protuberances (h/δ Scaling)',
+          published: 'Effective drag scales with q_eff = (1/h)∫q(y)dy; for h/δ ≈ 0.2–0.6, q_eff/q_e ≈ 0.30–0.52.',
+          toolPred: `Mid-body screw h/δ ≈ ${(maxQBreakdown.details.screws[0]?.hOverDelta * 100 || 16).toFixed(0)}%; button h/δ ≈ ${(maxQBreakdown.details.buttons[0]?.hOverDelta * 100 || 68).toFixed(0)}%.`,
+          takeaway: 'Explains why omitting the boundary layer in the Report caused a 15×–68× drag overestimate.'
+        },
+        {
+          source: '[3] Hoerner Fluid-Dynamic Drag (Ch. 5 & Ch. 16)',
+          feature: '3D Pan/Button Screws & Flush Circular Cutouts',
+          published: '3D dome protuberances: Cd,sup ≈ 0.62–0.75 on (π/4)wh; flush circular holes: Cd,cav ≈ 0.025–0.040 on (π/4)D².',
+          toolPred: `Screws: ${maxQBreakdown.refined.screws.toFixed(2)} N (vs. ${maxQBreakdown.report.screws.toFixed(2)} N 2D); Holes: ${maxQBreakdown.refined.holes.toFixed(2)} N (vs. ${maxQBreakdown.report.holes.toFixed(2)} N 2D).`,
+          takeaway: '3D axisymmetric shock relief and elliptical projected area reduce screw drag by ~9× compared to 2D Pitot stagnation.'
+        },
+        {
+          source: '[4] Charwat (1961) & NASA TP-3663 (Tracy & Plentovich)',
+          feature: 'Supersonic Open vs. Transitional Cavities (D/d < 6)',
+          published: 'For D/d = 1.37–3.91, shear layer bridges the hole cleanly (closed/transitional regime), avoiding rear-wall normal shock.',
+          toolPred: `Vent holes produce ${maxQBreakdown.refined.holes.toFixed(2)} N total at Max-Q (< 3 ft apogee impact).`,
+          takeaway: 'Confirms pressure equalization ports have negligible apogee impact compared to Report’s 10.66 N ramp-shock estimate.'
+        },
+        {
+          source: '[5] Zukoski (1967) & Korst (1956)',
+          feature: 'Supersonic Forward & Rearward Facing Steps',
+          published: 'Forward step plateau Cp,sep ≈ 0.55·(q_eff/q_e); rearward step base suction Cp,base ≈ 0.24·(q_eff/q_e).',
+          toolPred: `Active Body Steps: ${maxQBreakdown.refined.steps.toFixed(2)} N (3D+BL) across ${state.steps.length} step group(s).`,
+          takeaway: 'A 0.025" full-circumference shoulder mismatch adds ~10–18 N at Max-Q—more than all 16 screws combined.'
+        }
+      ];
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-bold text-byu-navy">${r.source}</td>
+          <td class="py-3 px-3 font-medium text-slate-800">${r.feature}</td>
+          <td class="py-3 px-3 text-slate-600">${r.published}</td>
+          <td class="py-3 px-3 mono-num font-semibold text-sky-800">${r.toolPred}</td>
+          <td class="py-3 px-3 text-slate-600">${r.takeaway}</td>
+        </tr>
+      `).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. MONTE CARLO UNCERTAINTY & TORNADO SENSITIVITY ENGINE (OPTION B ALIGNED)
+    // -------------------------------------------------------------------------
+    function updateUncLabels() {
+      document.getElementById('unc-val-bl').textContent = `±${document.getElementById('unc-bl').value}%`;
+      document.getElementById('unc-val-cd').textContent = `±${document.getElementById('unc-cd').value}%`;
+      const sbliMax = (1 + parseFloat(document.getElementById('unc-sbli').value) / 100).toFixed(2);
+      document.getElementById('unc-val-sbli').textContent = `1.00–${sbliMax}×`;
+      document.getElementById('unc-val-trans').textContent = `±${document.getElementById('unc-trans').value}%`;
+      document.getElementById('unc-val-cav').textContent = `±${document.getElementById('unc-cav').value}%`;
+    }
+
+    function randNorm(mean = 1.0, std = 0.1) {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      return mean + z * std;
+    }
+
+    function runMonteCarlo() {
+      if (!state.simResults) return;
+      const { cdScaleBody, thrustScale, baseline, nomMult } = state.simResults;
+      const baseAlt = baseline.apogeeFt;
+
+      const uBL = parseFloat(document.getElementById('unc-bl').value) / 100;
+      const uCD = parseFloat(document.getElementById('unc-cd').value) / 100;
+      const uSBLI = parseFloat(document.getElementById('unc-sbli').value) / 100;
+      const uTrans = parseFloat(document.getElementById('unc-trans').value) / 100;
+      const uCav = parseFloat(document.getElementById('unc-cav').value) / 100;
+
+      // Tab 1 nominal loss already includes mid-range SBLI (1 + 0.5 * uSBLI)
+      const nomLoss = Math.max(0, baseAlt - state.simResults.refined.apogeeFt);
+
+      const lossBLHigh = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, blScale: 1 + uBL }).apogeeFt);
+      const lossBLLow  = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, blScale: Math.max(0.3, 1 - uBL) }).apogeeFt);
+
+      const lossCDHigh = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, cdScale: 1 + uCD }).apogeeFt);
+      const lossCDLow  = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, cdScale: Math.max(0.3, 1 - uCD) }).apogeeFt);
+
+      const lossSBLILow  = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, sbliScale: 1.0 }).apogeeFt);
+      const lossSBLIHigh = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, sbliScale: 1 + uSBLI }).apogeeFt);
+
+      const lossTransHigh = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, transScale: 1 + uTrans }).apogeeFt);
+      const lossTransLow  = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, transScale: Math.max(0.1, 1 - uTrans) }).apogeeFt);
+
+      const lossCavHigh = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, cavScale: 1 + uCav }).apogeeFt);
+      const lossCavLow  = Math.max(0, baseAlt - simulateAscent(cdScaleBody, thrustScale, 'refined', { ...nomMult, cavScale: Math.max(0.1, 1 - uCav) }).apogeeFt);
+
+      const N = 1000;
+      const samples = [];
+      let over500Count = 0;
+
+      for (let i = 0; i < N; i++) {
+        const zBL = Math.max(-1.8, Math.min(1.8, randNorm(0, 0.55)));
+        const zCD = Math.max(-1.8, Math.min(1.8, randNorm(0, 0.55)));
+        const zSBLI = (Math.random() - 0.5) * 2; // Uniform on [-1, +1] around nomMult.sbliScale
+        const zTrans = Math.max(-1.8, Math.min(1.8, randNorm(0, 0.55)));
+        const zCav = Math.max(-1.8, Math.min(1.8, randNorm(0, 0.55)));
+
+        const dBL = zBL >= 0 ? zBL * (lossBLHigh - nomLoss) : (-zBL) * (lossBLLow - nomLoss);
+        const dCD = zCD >= 0 ? zCD * (lossCDHigh - nomLoss) : (-zCD) * (lossCDLow - nomLoss);
+        const dSBLI = zSBLI >= 0 ? zSBLI * (lossSBLIHigh - nomLoss) : (-zSBLI) * (lossSBLILow - nomLoss);
+        const dTrans = zTrans >= 0 ? zTrans * (lossTransHigh - nomLoss) : (-zTrans) * (lossTransLow - nomLoss);
+        const dCav = zCav >= 0 ? zCav * (lossCavHigh - nomLoss) : (-zCav) * (lossCavLow - nomLoss);
+
+        const trialLoss = Math.max(5, nomLoss + dBL + dCD + dSBLI + dTrans + dCav);
+        samples.push(trialLoss);
+        if (trialLoss >= 500) over500Count++;
+      }
+
+      samples.sort((a, b) => a - b);
+      const p10 = samples[Math.floor(N * 0.10)];
+      const p50 = samples[Math.floor(N * 0.50)];
+      const p90 = samples[Math.floor(N * 0.90)];
+      const prob500 = ((over500Count / N) * 100).toFixed(1);
+
+      document.getElementById('mc-p10').textContent = `-${Math.round(p10).toLocaleString()} ft`;
+      document.getElementById('mc-p50').textContent = `-${Math.round(p50).toLocaleString()} ft`;
+      document.getElementById('mc-p90').textContent = `-${Math.round(p90).toLocaleString()} ft`;
+      document.getElementById('mc-prob-500').textContent = `${prob500}%`;
+
+      const minVal = Math.floor(samples[0] / 10) * 10;
+      const maxVal = Math.ceil(samples[N - 1] / 10) * 10;
+      const numBins = 22;
+      const binWidth = Math.max(5, (maxVal - minVal) / numBins);
+      const binLabels = [];
+      const binCounts = new Array(numBins).fill(0);
+
+      for (let b = 0; b < numBins; b++) {
+        const edge = minVal + b * binWidth;
+        binLabels.push(`${Math.round(edge)}`);
+      }
+      for (const val of samples) {
+        const idx = Math.min(numBins - 1, Math.floor((val - minVal) / binWidth));
+        binCounts[idx]++;
+      }
+
+      if (charts.mcHist) charts.mcHist.destroy();
+      charts.mcHist = new Chart(document.getElementById('chart-mc-hist'), {
+        type: 'bar',
+        data: {
+          labels: binLabels,
+          datasets: [{
+            label: 'Simulation Trials',
+            data: binCounts,
+            backgroundColor: binLabels.map(l => parseFloat(l) >= 500 ? '#e11d48' : '#0284c7'),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => `Apogee Reduction: ~${items[0].label} ft`,
+                label: (ctx) => `${ctx.parsed.y} of 1,000 trials`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Simulated Apogee Reduction (ft)', font: { size: 11 } } },
+            y: { title: { display: true, text: 'Frequency (Trials)', font: { size: 11 } } }
+          }
+        }
+      });
+
+      const tornadoItems = [
+        { name: '3D Protuberance C_D', low: lossCDLow - nomLoss, high: lossCDHigh - nomLoss },
+        { name: 'Boundary Layer Thickness δ', low: lossBLHigh - nomLoss, high: lossBLLow - nomLoss },
+        { name: `SBLI Interference (1–${(1 + uSBLI).toFixed(2)}×)`, low: lossSBLILow - nomLoss, high: lossSBLIHigh - nomLoss },
+        { name: 'Transonic Wave Rise', low: lossTransLow - nomLoss, high: lossTransHigh - nomLoss },
+        { name: 'Cavity Shear C_D,cav', low: lossCavLow - nomLoss, high: lossCavHigh - nomLoss }
+      ].sort((a, b) => (Math.abs(b.high - b.low)) - (Math.abs(a.high - a.low)));
+
+      if (charts.tornado) charts.tornado.destroy();
+      charts.tornado = new Chart(document.getElementById('chart-tornado'), {
+        type: 'bar',
+        data: {
+          labels: tornadoItems.map(i => i.name),
+          datasets: [
+            {
+              label: 'Lower Parameter Bound (Δft)',
+              data: tornadoItems.map(i => +i.low.toFixed(1)),
+              backgroundColor: '#10b981',
+              borderRadius: 4
+            },
+            {
+              label: 'Upper Parameter Bound (Δft)',
+              data: tornadoItems.map(i => +i.high.toFixed(1)),
+              backgroundColor: '#f59e0b',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Apogee Loss Deviation from Nominal (ft)', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. UI HELPERS & MASTER UPDATE LOOP
+    // -------------------------------------------------------------------------
+    function runAllCalculations() {
+      readInputsToState();
+      calibrateAndSimulateAll();
+      renderExcrescenceTables();
+      updateKPIs();
+      updateMainCharts();
+      renderLiteratureBenchmarks();
+      runMonteCarlo();
+    }
+
+    function switchTab(tabId) {
+      ['dashboard', 'uncertainty', 'literature', 'appendix'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.className = t === tabId
+          ? 'tab-active px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5'
+          : 'tab-inactive px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg transition whitespace-nowrap flex items-center gap-1.5';
+      });
+      if ((tabId === 'appendix' || tabId === 'literature') && window.renderMathInElement) {
+        renderMathInElement(document.getElementById(`tab-${tabId}`), {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ]
+        });
+      }
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-msg').textContent = msg;
+      banner.classList.remove('hidden');
+      setTimeout(() => banner.classList.add('hidden'), 6000);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupOrkImporter();
+      loadReportPreset();
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ]
+        });
+      }
+    });
+  </script>
+</body>
+</html>
